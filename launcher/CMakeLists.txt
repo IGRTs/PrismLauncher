@@ -1161,6 +1161,8 @@ SET(LAUNCHER_SOURCES
     ui/modern/SkinPanel.h
     ui/modern/SkinRender.cpp
     ui/modern/SkinRender.h
+    ui/modern/SmoothScroll.cpp
+    ui/modern/SmoothScroll.h
     ui/modern/WindowFrame.cpp
     ui/modern/WindowFrame.h
 

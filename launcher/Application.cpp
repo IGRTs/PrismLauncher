@@ -78,6 +78,7 @@
 
 #include "ui/dialogs/CustomMessageBox.h"
 
+#include "ui/modern/SmoothScroll.h"
 #include "ui/pagedialog/PageDialog.h"
 
 #include "ui/themes/ThemeManager.h"
@@ -1225,6 +1226,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     if (qgetenv("XDG_CURRENT_DESKTOP") == "gamescope") {
         installEventFilter(new ToolTipFilter);
     }
+    installEventFilter(new SmoothScroll(this));
 
     // the setup wizard applies the selected theme itself before it is shown
     if (!createSetupWizard()) {
