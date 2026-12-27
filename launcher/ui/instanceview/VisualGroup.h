@@ -70,10 +70,24 @@ struct VisualGroup {
     void update();
 
     /// draw the header at y-position.
-    /// The state of the option tells whether the mouse is over it, which shows that it can be dragged.
-    void drawHeader(QPainter* painter, const QStyleOptionViewItem& option) const;
+    /// What the header has instead of the arrow, and at its end
+    enum HeaderPart { Handle = 0x1, Buttons = 0x2, Thumbnails = 0x4 };
+    Q_DECLARE_FLAGS(HeaderParts, HeaderPart)
+    void drawHeader(QPainter* painter, const QStyleOptionViewItem& option, HeaderParts parts) const;
 
-    /// height of the group, in total. includes a small bit of padding.
+    enum Button { NoButton, AddButton, MenuButton };
+    /// Place of a button in a header that has this rectangle
+    static QRect buttonRect(const QRect& header, Button button);
+
+    /// The instances, as they were in the last update
+    QList<QModelIndex> instances() const;
+    /// The number of instances
+    int count() const;
+
+    /// Whether only the header is shown: also while the groups are being moved
+    bool isCollapsed() const;
+
+    /// height of the card of the group, in total
     int totalHeight() const;
 
     /// height of the group header, in pixels
@@ -81,6 +95,9 @@ struct VisualGroup {
 
     /// height of the group content, in pixels
     int contentHeight() const;
+
+    /// Where the rows start, from the top of the group
+    static int contentTop();
 
     /// the number of visual rows this group has
     int numRows() const;
@@ -110,3 +127,4 @@ struct VisualGroup {
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(VisualGroup::HitResults)
+Q_DECLARE_OPERATORS_FOR_FLAGS(VisualGroup::HeaderParts)

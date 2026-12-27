@@ -108,6 +108,7 @@ class InstanceView : public QAbstractItemView {
     void droppedURLs(QList<QUrl> urls);
     void groupStateChanged(QString group, bool collapsed);
     void groupOrderChanged(QStringList groups);
+    void newInstanceRequested(QString group);
 
    protected:
     bool isIndexHidden(const QModelIndex& index) const override;
@@ -116,6 +117,7 @@ class InstanceView : public QAbstractItemView {
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
+    bool viewportEvent(QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void leaveEvent(QEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
@@ -142,6 +144,8 @@ class InstanceView : public QAbstractItemView {
     int m_rightMargin = 14;
     int m_bottomMargin = 5;
     int m_categoryMargin = 8;
+    // between the edge of the card of a group and its instances
+    int m_cardMargin = 8;
     int m_spacing = 5;
     int m_itemWidth = 112;
     int m_currentItemsPerRow = -1;
@@ -162,11 +166,18 @@ class InstanceView : public QAbstractItemView {
     int m_groupGrabOffset = 0;
     QPoint m_cursorPosition;
     QTimer m_groupScrollTimer;
-    // group whose header is under the mouse
+    int m_scrollBeforeMoving = 0;
+    // group whose card is under the mouse
+    bool m_cardHovered = false;
+    // and more exactly, its header
     bool m_headerHovered = false;
+    VisualGroup::Button m_hoveredButton = VisualGroup::NoButton;
+    VisualGroup::Button m_pressedButton = VisualGroup::NoButton;
     QString m_hoveredGroup;
     QItemSelectionModel::SelectionFlag m_ctrlDragSelectionFlag;
     QPoint m_lastDragPosition;
+    // one from this view, not a file from somewhere else
+    bool m_draggingInstance = false;
 
     VisualGroup* category(const QModelIndex& index) const;
     VisualGroup* category(const QString& cat) const;
@@ -177,7 +188,12 @@ class InstanceView : public QAbstractItemView {
 
    private: /* methods */
     void setHoveredIndex(const QModelIndex& index);
-    void updateHoveredHeader(const QPoint& position);
+    void updateHoveredGroup(const QPoint& position);
+    QRect cardRect(const VisualGroup* group) const;
+    VisualGroup::Button groupButtonAt(const VisualGroup* group, const QPoint& position) const;
+    /// Place every group again, after opening or closing them, keeping the header of one of them under the mouse
+    void layoutGroupsAround(const QString& name);
+    void drawGroup(QPainter& painter, QStyleOptionViewItem option, const VisualGroup* group);
     void startMovingGroup();
     void stopMovingGroup(bool apply);
     void scrollWhileMovingGroup();

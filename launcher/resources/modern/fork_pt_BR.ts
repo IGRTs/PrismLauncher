@@ -3,6 +3,17 @@
 <!-- lrelease fork_pt_BR.ts -->
 <TS version="2.1" language="pt_BR" sourcelanguage="en">
 <context>
+    <name>InstanceView</name>
+    <message>
+        <source>New instance in this group</source>
+        <translation>Nova instância neste grupo</translation>
+    </message>
+    <message>
+        <source>Group options</source>
+        <translation>Opções do grupo</translation>
+    </message>
+</context>
+<context>
     <name>SkinPanel</name>
     <message>
         <source>Skins</source>

@@ -254,6 +254,12 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
         view->setSourceOfGroupOrder([] { return APPLICATION->instances()->groupOrder(); });
         connect(view, &InstanceView::groupOrderChanged, APPLICATION->instances(), &InstanceList::setGroupOrder);
+        connect(view, &InstanceView::newInstanceRequested, this, [this](const QString& group) {
+            QAction action;
+            action.setData(QVariantMap{ { "group", group } });
+            connect(&action, &QAction::triggered, this, &MainWindow::on_actionAddInstance_triggered);
+            action.trigger();
+        });
         // the panel behind shows through
         view->viewport()->setAutoFillBackground(false);
         m_mainPanel->layout()->addWidget(view);
@@ -764,7 +770,7 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
 
         auto* actionCreateInstance = new QAction(tr("&Create instance"), menu);
         actionCreateInstance->setToolTip(ui->actionAddInstance->toolTip());
-        if (!group.isNull()) {
+        if (position != -1) {
             QVariantMap instanceActionData;
             instanceActionData["group"] = group;
             actionCreateInstance->setData(instanceActionData);
@@ -1110,6 +1116,7 @@ void MainWindow::on_actionCopyInstance_triggered()
 void MainWindow::addInstance(const QString& url, const QMap<QString, QString>& extra_info)
 {
     QString groupName;
+    bool groupChosen = false;
     do {
         QObject* obj = sender();
         if (!obj)
@@ -1121,9 +1128,10 @@ void MainWindow::addInstance(const QString& url, const QMap<QString, QString>& e
         if (!map.contains("group"))
             break;
         groupName = map["group"].toString();
+        groupChosen = true;
     } while (0);
 
-    if (groupName.isEmpty()) {
+    if (!groupChosen) {
         groupName = APPLICATION->settings()->get("LastUsedGroupForNewInstance").toString();
     }
 
