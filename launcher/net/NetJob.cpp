@@ -76,8 +76,10 @@ void NetJob::executeNextSubTask()
     if (isRunning() && m_queue.isEmpty() && m_doing.isEmpty() && !m_failed.isEmpty() && m_try <= m_maxTries) {
         m_try += 1;
         m_failed.removeIf([this](QHash<Task*, Task::Ptr>::iterator task) {
+            // other kinds of tasks, like refreshing an account, can not be started again
+            const auto* request = dynamic_cast<Net::Request*>(task->get());
             // there is no point in retying on 404 Not Found
-            if (static_cast<Net::Request*>(task->get())->replyStatusCode() == 404) {
+            if (request == nullptr || request->replyStatusCode() == 404) {
                 return false;
             }
             m_done.remove(task->get());
@@ -144,7 +146,9 @@ auto NetJob::getFailedActions() -> QList<Net::Request*>
 {
     QList<Net::Request*> failed;
     for (const auto& index : m_failed) {
-        failed.push_back(dynamic_cast<Net::Request*>(index.get()));
+        if (auto* request = dynamic_cast<Net::Request*>(index.get()); request != nullptr) {
+            failed.push_back(request);
+        }
     }
     return failed;
 }
@@ -152,8 +156,8 @@ auto NetJob::getFailedActions() -> QList<Net::Request*>
 auto NetJob::getFailedFiles() -> QList<QString>
 {
     QList<QString> failed;
-    for (const auto& index : m_failed) {
-        failed.append(static_cast<Net::Request*>(index.get())->url().toString());
+    for (const auto* request : getFailedActions()) {
+        failed.append(request->url().toString());
     }
     return failed;
 }
