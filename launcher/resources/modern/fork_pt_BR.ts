@@ -3,6 +3,301 @@
 <!-- lrelease fork_pt_BR.ts -->
 <TS version="2.1" language="pt_BR" sourcelanguage="en">
 <context>
+    <name>IconList</name>
+    <message>
+        <source>Grass block</source>
+        <translation>Bloco de grama</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Pedra</translation>
+    </message>
+    <message>
+        <source>Cobblestone</source>
+        <translation>Pedregulho</translation>
+    </message>
+    <message>
+        <source>Mossy cobblestone</source>
+        <translation>Pedregulho musgoso</translation>
+    </message>
+    <message>
+        <source>Deepslate</source>
+        <translation>Ardósia</translation>
+    </message>
+    <message>
+        <source>Dirt block</source>
+        <translation>Bloco de terra</translation>
+    </message>
+    <message>
+        <source>Podzol</source>
+        <translation>Podzol</translation>
+    </message>
+    <message>
+        <source>Mycelium</source>
+        <translation>Micélio</translation>
+    </message>
+    <message>
+        <source>Moss block</source>
+        <translation>Bloco de musgo</translation>
+    </message>
+    <message>
+        <source>Sand</source>
+        <translation>Areia</translation>
+    </message>
+    <message>
+        <source>Gravel</source>
+        <translation>Cascalho</translation>
+    </message>
+    <message>
+        <source>Snow block</source>
+        <translation>Bloco de neve</translation>
+    </message>
+    <message>
+        <source>Blue ice</source>
+        <translation>Gelo azul</translation>
+    </message>
+    <message>
+        <source>Oak log</source>
+        <translation>Tronco de carvalho</translation>
+    </message>
+    <message>
+        <source>Oak planks</source>
+        <translation>Tábuas de carvalho</translation>
+    </message>
+    <message>
+        <source>Oak leaves</source>
+        <translation>Folhas de carvalho</translation>
+    </message>
+    <message>
+        <source>Cherry log</source>
+        <translation>Tronco de cerejeira</translation>
+    </message>
+    <message>
+        <source>Cherry leaves</source>
+        <translation>Folhas de cerejeira</translation>
+    </message>
+    <message>
+        <source>Bricks</source>
+        <translation>Tijolos</translation>
+    </message>
+    <message>
+        <source>Bookshelf</source>
+        <translation>Estante</translation>
+    </message>
+    <message>
+        <source>Crafting table</source>
+        <translation>Bancada de trabalho</translation>
+    </message>
+    <message>
+        <source>Furnace</source>
+        <translation>Fornalha</translation>
+    </message>
+    <message>
+        <source>Chest</source>
+        <translation>Baú</translation>
+    </message>
+    <message>
+        <source>Barrel</source>
+        <translation>Barril</translation>
+    </message>
+    <message>
+        <source>TNT block</source>
+        <translation>Bloco de TNT</translation>
+    </message>
+    <message>
+        <source>Note block</source>
+        <translation>Bloco musical</translation>
+    </message>
+    <message>
+        <source>Jukebox</source>
+        <translation>Toca-discos</translation>
+    </message>
+    <message>
+        <source>Observer</source>
+        <translation>Observador</translation>
+    </message>
+    <message>
+        <source>Piston</source>
+        <translation>Pistão</translation>
+    </message>
+    <message>
+        <source>Target</source>
+        <translation>Alvo</translation>
+    </message>
+    <message>
+        <source>Redstone lamp</source>
+        <translation>Lâmpada de redstone</translation>
+    </message>
+    <message>
+        <source>Command block</source>
+        <translation>Bloco de comando</translation>
+    </message>
+    <message>
+        <source>Hay bale</source>
+        <translation>Fardo de feno</translation>
+    </message>
+    <message>
+        <source>Carved pumpkin</source>
+        <translation>Abóbora esculpida</translation>
+    </message>
+    <message>
+        <source>Jack o&apos;Lantern</source>
+        <translation>Lanterna de abóbora</translation>
+    </message>
+    <message>
+        <source>Melon</source>
+        <translation>Melancia</translation>
+    </message>
+    <message>
+        <source>Bee nest</source>
+        <translation>Ninho de abelhas</translation>
+    </message>
+    <message>
+        <source>Honeycomb block</source>
+        <translation>Bloco de favo de mel</translation>
+    </message>
+    <message>
+        <source>Sponge</source>
+        <translation>Esponja</translation>
+    </message>
+    <message>
+        <source>Slime block</source>
+        <translation>Bloco de slime</translation>
+    </message>
+    <message>
+        <source>Block of coal</source>
+        <translation>Bloco de carvão</translation>
+    </message>
+    <message>
+        <source>Block of iron</source>
+        <translation>Bloco de ferro</translation>
+    </message>
+    <message>
+        <source>Block of copper</source>
+        <translation>Bloco de cobre</translation>
+    </message>
+    <message>
+        <source>Block of gold</source>
+        <translation>Bloco de ouro</translation>
+    </message>
+    <message>
+        <source>Block of redstone</source>
+        <translation>Bloco de redstone</translation>
+    </message>
+    <message>
+        <source>Block of lapis lazuli</source>
+        <translation>Bloco de lápis-lazúli</translation>
+    </message>
+    <message>
+        <source>Block of emerald</source>
+        <translation>Bloco de esmeralda</translation>
+    </message>
+    <message>
+        <source>Block of diamond</source>
+        <translation>Bloco de diamante</translation>
+    </message>
+    <message>
+        <source>Block of netherite</source>
+        <translation>Bloco de netherita</translation>
+    </message>
+    <message>
+        <source>Block of amethyst</source>
+        <translation>Bloco de ametista</translation>
+    </message>
+    <message>
+        <source>Coal ore</source>
+        <translation>Minério de carvão</translation>
+    </message>
+    <message>
+        <source>Iron ore</source>
+        <translation>Minério de ferro</translation>
+    </message>
+    <message>
+        <source>Gold ore</source>
+        <translation>Minério de ouro</translation>
+    </message>
+    <message>
+        <source>Redstone ore</source>
+        <translation>Minério de redstone</translation>
+    </message>
+    <message>
+        <source>Lapis lazuli ore</source>
+        <translation>Minério de lápis-lazúli</translation>
+    </message>
+    <message>
+        <source>Emerald ore</source>
+        <translation>Minério de esmeralda</translation>
+    </message>
+    <message>
+        <source>Diamond ore</source>
+        <translation>Minério de diamante</translation>
+    </message>
+    <message>
+        <source>Obsidian</source>
+        <translation>Obsidiana</translation>
+    </message>
+    <message>
+        <source>Crying obsidian</source>
+        <translation>Obsidiana chorona</translation>
+    </message>
+    <message>
+        <source>Netherrack</source>
+        <translation>Netherrack</translation>
+    </message>
+    <message>
+        <source>Crimson nylium</source>
+        <translation>Nílio carmesim</translation>
+    </message>
+    <message>
+        <source>Warped nylium</source>
+        <translation>Nílio distorcido</translation>
+    </message>
+    <message>
+        <source>Soul sand</source>
+        <translation>Areia das almas</translation>
+    </message>
+    <message>
+        <source>Magma block</source>
+        <translation>Bloco de magma</translation>
+    </message>
+    <message>
+        <source>Glowstone</source>
+        <translation>Pedra luminosa</translation>
+    </message>
+    <message>
+        <source>Nether bricks</source>
+        <translation>Tijolos do Nether</translation>
+    </message>
+    <message>
+        <source>Ancient debris</source>
+        <translation>Detritos ancestrais</translation>
+    </message>
+    <message>
+        <source>Respawn anchor</source>
+        <translation>Âncora de renascimento</translation>
+    </message>
+    <message>
+        <source>End stone</source>
+        <translation>Pedra do End</translation>
+    </message>
+    <message>
+        <source>Purpur block</source>
+        <translation>Bloco de púrpura</translation>
+    </message>
+    <message>
+        <source>Prismarine</source>
+        <translation>Prismarinho</translation>
+    </message>
+    <message>
+        <source>Sea lantern</source>
+        <translation>Lanterna do mar</translation>
+    </message>
+    <message>
+        <source>Sculk</source>
+        <translation>Sculk</translation>
+    </message>
+</context>
+<context>
     <name>InstanceView</name>
     <message>
         <source>New instance in this group</source>

@@ -48,7 +48,7 @@ class IconProxyModel : public QSortFilterProxyModel {
     {
         switch (role) {
             case Qt::SizeHintRole:
-                return QSize(100, 48 + 30);
+                return QSize(126, 48 + 30);
             case Qt::ToolTipRole:
                 return QSortFilterProxyModel::data(proxyIndex, Qt::DisplayRole);
             default:
@@ -114,6 +114,11 @@ class IconProxyModel : public QSortFilterProxyModel {
 
         if (leftIsSubdir != rightIsSubdir) {
             return !leftIsSubdir;  // root-level icons come first
+        }
+        const int blockLeft = sourceModel()->data(sourceLeft, IconList::BlockOrderRole).toInt();
+        const int blockRight = sourceModel()->data(sourceRight, IconList::BlockOrderRole).toInt();
+        if (blockLeft != blockRight) {
+            return blockLeft < blockRight;  // the blocks are after the others, by kind
         }
         return keyLeft.localeAwareCompare(keyRight) < 0;
     }

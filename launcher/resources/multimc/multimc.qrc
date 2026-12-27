@@ -282,6 +282,80 @@
         <file>scalable/instances/neoforged.svg</file>
         <file>128x128/instances/forge.png</file>  <!-- LGPL3 Forge Development LLC -->
         <file>128x128/instances/liteloader.png</file>  <!-- CC-BY-SA 4.0 LiteLoader -->
+        <!-- blocks of Minecraft, whose textures belong to Mojang -->
+        <file>128x128/instances/block_grass.png</file>
+        <file>128x128/instances/block_stone.png</file>
+        <file>128x128/instances/block_cobblestone.png</file>
+        <file>128x128/instances/block_mossy_cobblestone.png</file>
+        <file>128x128/instances/block_deepslate.png</file>
+        <file>128x128/instances/block_dirt.png</file>
+        <file>128x128/instances/block_podzol.png</file>
+        <file>128x128/instances/block_mycelium.png</file>
+        <file>128x128/instances/block_moss.png</file>
+        <file>128x128/instances/block_sand.png</file>
+        <file>128x128/instances/block_gravel.png</file>
+        <file>128x128/instances/block_snow.png</file>
+        <file>128x128/instances/block_ice.png</file>
+        <file>128x128/instances/block_oak_log.png</file>
+        <file>128x128/instances/block_oak_planks.png</file>
+        <file>128x128/instances/block_oak_leaves.png</file>
+        <file>128x128/instances/block_cherry_log.png</file>
+        <file>128x128/instances/block_cherry_leaves.png</file>
+        <file>128x128/instances/block_bricks.png</file>
+        <file>128x128/instances/block_bookshelf.png</file>
+        <file>128x128/instances/block_crafting_table.png</file>
+        <file>128x128/instances/block_furnace.png</file>
+        <file>128x128/instances/block_chest.png</file>
+        <file>128x128/instances/block_barrel.png</file>
+        <file>128x128/instances/block_tnt.png</file>
+        <file>128x128/instances/block_note_block.png</file>
+        <file>128x128/instances/block_jukebox.png</file>
+        <file>128x128/instances/block_observer.png</file>
+        <file>128x128/instances/block_piston.png</file>
+        <file>128x128/instances/block_target.png</file>
+        <file>128x128/instances/block_redstone_lamp.png</file>
+        <file>128x128/instances/block_command_block.png</file>
+        <file>128x128/instances/block_hay.png</file>
+        <file>128x128/instances/block_pumpkin.png</file>
+        <file>128x128/instances/block_jack_o_lantern.png</file>
+        <file>128x128/instances/block_melon.png</file>
+        <file>128x128/instances/block_bee_nest.png</file>
+        <file>128x128/instances/block_honeycomb.png</file>
+        <file>128x128/instances/block_sponge.png</file>
+        <file>128x128/instances/block_slime.png</file>
+        <file>128x128/instances/block_coal_block.png</file>
+        <file>128x128/instances/block_iron_block.png</file>
+        <file>128x128/instances/block_copper_block.png</file>
+        <file>128x128/instances/block_gold_block.png</file>
+        <file>128x128/instances/block_redstone_block.png</file>
+        <file>128x128/instances/block_lapis_block.png</file>
+        <file>128x128/instances/block_emerald_block.png</file>
+        <file>128x128/instances/block_diamond_block.png</file>
+        <file>128x128/instances/block_netherite_block.png</file>
+        <file>128x128/instances/block_amethyst.png</file>
+        <file>128x128/instances/block_coal_ore.png</file>
+        <file>128x128/instances/block_iron_ore.png</file>
+        <file>128x128/instances/block_gold_ore.png</file>
+        <file>128x128/instances/block_redstone_ore.png</file>
+        <file>128x128/instances/block_lapis_ore.png</file>
+        <file>128x128/instances/block_emerald_ore.png</file>
+        <file>128x128/instances/block_diamond_ore.png</file>
+        <file>128x128/instances/block_obsidian.png</file>
+        <file>128x128/instances/block_crying_obsidian.png</file>
+        <file>128x128/instances/block_netherrack.png</file>
+        <file>128x128/instances/block_crimson_nylium.png</file>
+        <file>128x128/instances/block_warped_nylium.png</file>
+        <file>128x128/instances/block_soul_sand.png</file>
+        <file>128x128/instances/block_magma.png</file>
+        <file>128x128/instances/block_glowstone.png</file>
+        <file>128x128/instances/block_nether_bricks.png</file>
+        <file>128x128/instances/block_ancient_debris.png</file>
+        <file>128x128/instances/block_respawn_anchor.png</file>
+        <file>128x128/instances/block_end_stone.png</file>
+        <file>128x128/instances/block_purpur.png</file>
+        <file>128x128/instances/block_prismarine.png</file>
+        <file>128x128/instances/block_sea_lantern.png</file>
+        <file>128x128/instances/block_sculk.png</file>
 
         <!-- java providers -->
         <file>scalable/adoptium.svg</file>  <!-- The Adoptium Logo is a registered trademark of the Eclipse Foundation. -->

@@ -51,6 +51,9 @@ class QFileSystemWatcher;
 class IconList : public QAbstractListModel {
     Q_OBJECT
    public:
+    /// The position among the blocks of the game, or -1 for the other icons
+    static constexpr int BlockOrderRole = Qt::UserRole + 1;
+
     explicit IconList(const QStringList& builtinPaths, const QString& path, QObject* parent = 0);
     virtual ~IconList() {};
 
