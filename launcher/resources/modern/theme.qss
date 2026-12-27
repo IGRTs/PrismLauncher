@@ -104,7 +104,7 @@ QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
 }
 
 /* fields */
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QKeySequenceEdit {
+QLineEdit, QSpinBox, QDoubleSpinBox, QDateEdit, QComboBox, QKeySequenceEdit {
     background-color: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 9px;
@@ -114,13 +114,13 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QKeySequenceEdit {
     selection-background-color: rgba(150, 219, 89, 0.35);
     selection-color: white;
 }
-QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QComboBox:hover {
+QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QDateEdit:hover, QComboBox:hover {
     background-color: rgba(255, 255, 255, 0.09);
 }
-QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus, QComboBox:focus {
     border-color: rgba(150, 219, 89, 0.7);
 }
-QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QDateEdit:disabled, QComboBox:disabled {
     background-color: rgba(255, 255, 255, 0.03);
     color: rgba(255, 255, 255, 0.35);
 }
@@ -133,13 +133,13 @@ QComboBox QLineEdit, QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {
     border: none;
     padding: 0;
 }
-QComboBox::drop-down {
+QComboBox::drop-down, QDateEdit::drop-down {
     border: none;
     subcontrol-origin: padding;
     subcontrol-position: center right;
     width: 26px;
 }
-QComboBox::down-arrow {
+QComboBox::down-arrow, QDateEdit::down-arrow {
     height: 14px;
     image: url(:/modern/chevron-down.svg);
     width: 14px;
@@ -186,6 +186,46 @@ QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
     height: 10px;
     image: url(:/modern/chevron-down.svg);
     width: 10px;
+}
+
+/* calendar of the date fields */
+QCalendarWidget QWidget {
+    alternate-background-color: transparent;
+}
+QCalendarWidget, QCalendarWidget QWidget#qt_calendar_navigationbar {
+    background-color: #262626;
+}
+QCalendarWidget QToolButton {
+    background-color: transparent;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    margin: 4px 2px;
+    padding: 5px 9px;
+}
+QCalendarWidget QToolButton:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+QCalendarWidget QToolButton::menu-indicator {
+    image: none;
+}
+QCalendarWidget QToolButton#qt_calendar_prevmonth {
+    qproperty-icon: url(:/modern/chevron-left.svg);
+}
+QCalendarWidget QToolButton#qt_calendar_nextmonth {
+    qproperty-icon: url(:/modern/chevron-right.svg);
+}
+QCalendarWidget QAbstractItemView {
+    background-color: #262626;
+    border: none;
+    border-radius: 0;
+    selection-background-color: transparent;
+}
+QCalendarWidget QAbstractItemView::item:selected {
+    background-color: transparent;
+}
+QCalendarWidget QAbstractItemView:disabled {
+    color: rgba(255, 255, 255, 0.3);
 }
 
 /* check boxes and radio buttons */

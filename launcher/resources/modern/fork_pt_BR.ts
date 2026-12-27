@@ -131,5 +131,131 @@
         <source>More options</source>
         <translation>Mais opções</translation>
     </message>
+    <message>
+        <source>Screenshot gallery</source>
+        <translation>Galeria de capturas</translation>
+    </message>
+    <message>
+        <source>Screenshots of all instances</source>
+        <translation>Capturas de tela de todas as instâncias</translation>
+    </message>
+</context>
+<context>
+    <name>QObject</name>
+    <message>
+        <source>Recycle Bin</source>
+        <translation>Lixeira</translation>
+    </message>
+</context>
+<context>
+    <name>GalleryWindow</name>
+    <message>
+        <source>Screenshot gallery</source>
+        <translation>Galeria de capturas</translation>
+    </message>
+    <message>
+        <source>Instances</source>
+        <translation>Instâncias</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>De</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>Até</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <source>Any date</source>
+        <translation>Qualquer data</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <translation>Hoje</translation>
+    </message>
+    <message>
+        <source>Last 7 days</source>
+        <translation>Últimos 7 dias</translation>
+    </message>
+    <message>
+        <source>Last 30 days</source>
+        <translation>Últimos 30 dias</translation>
+    </message>
+    <message>
+        <source>This year</source>
+        <translation>Este ano</translation>
+    </message>
+    <message>
+        <source>Choose dates</source>
+        <translation>Escolher datas</translation>
+    </message>
+    <message>
+        <source>All instances</source>
+        <translation>Todas as instâncias</translation>
+    </message>
+    <message>
+        <source>%1 selected</source>
+        <translation>%1 selecionadas</translation>
+    </message>
+    <message>
+        <source>1 screenshot</source>
+        <translation>1 captura</translation>
+    </message>
+    <message>
+        <source>%1 screenshots</source>
+        <translation>%1 capturas</translation>
+    </message>
+    <message>
+        <source>The screenshots that you take in the game show up here.</source>
+        <translation>As capturas que você tirar no jogo aparecem aqui.</translation>
+    </message>
+    <message>
+        <source>There are no screenshots in these dates.</source>
+        <translation>Não há capturas nestas datas.</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <source>Copy image</source>
+        <translation>Copiar imagem</translation>
+    </message>
+    <message>
+        <source>Copy file</source>
+        <translation>Copiar arquivo</translation>
+    </message>
+    <message>
+        <source>Copy files</source>
+        <translation>Copiar arquivos</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>Abrir pasta</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Excluir</translation>
+    </message>
+    <message>
+        <source>Send this screenshot to the %1?</source>
+        <translation>Enviar esta captura para a %1?</translation>
+    </message>
+    <message>
+        <source>Send %1 screenshots to the %2?</source>
+        <translation>Enviar %1 capturas para a %2?</translation>
+    </message>
+    <message>
+        <source>Delete screenshots</source>
+        <translation>Excluir capturas</translation>
+    </message>
+    <message>
+        <source>%1 screenshots could not be sent to the %2.</source>
+        <translation>Não foi possível enviar %1 capturas para a %2.</translation>
+    </message>
 </context>
 </TS>

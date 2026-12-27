@@ -42,6 +42,7 @@
 
 #include <QMainWindow>
 #include <QProcess>
+#include <QPointer>
 #include <QTimer>
 
 #include "minecraft/auth/MinecraftAccount.h"
@@ -60,6 +61,7 @@ class InstanceView;
 class KonamiCode;
 class ModernButton;
 class Panel;
+class GalleryWindow;
 class SkinPanel;
 class WindowFrame;
 class InstanceTask;
@@ -232,6 +234,7 @@ class MainWindow : public QMainWindow {
     QWidget* createHeader();
     void createSidePanel();
     void addAccount();
+    void showGallery();
     void updateInfoLabel();
 
     void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
@@ -256,6 +259,8 @@ class MainWindow : public QMainWindow {
     Panel* m_sidePanel = nullptr;
     SkinPanel* m_skinPanel = nullptr;
     QAction* m_addAccountAction = nullptr;
+    QAction* m_galleryAction = nullptr;
+    QPointer<GalleryWindow> m_gallery;
     ModernButton* m_newsButton = nullptr;
     ModernButton* m_moreButton = nullptr;
     QList<ModernButton*> m_captionedButtons;

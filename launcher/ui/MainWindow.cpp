@@ -107,6 +107,7 @@
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/dialogs/skins/SkinManageDialog.h"
+#include "ui/gallery/GalleryWindow.h"
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
@@ -414,6 +415,10 @@ QWidget* MainWindow::createHeader()
     ui->actionFoldersButton->setMenu(ui->foldersMenu);
     addMenu("folder", ui->actionFoldersButton);
 
+    m_galleryAction = new QAction(this);
+    connect(m_galleryAction, &QAction::triggered, this, &MainWindow::showGallery);
+    addAction("image", m_galleryAction);
+
     addAction("sliders", ui->actionSettings);
     addAction("update", ui->actionCheckUpdate);
     addAction("cat", ui->actionCAT);
@@ -657,6 +662,8 @@ void MainWindow::retranslateUi()
     ui->retranslateUi(this);
     updateInfoLabel();
     m_addAccountAction->setText(tr("Add account"));
+    m_galleryAction->setText(tr("Screenshot gallery"));
+    m_galleryAction->setToolTip(tr("Screenshots of all instances"));
     for (auto* button : m_captionedButtons) {
         // "&Edit..." -> "Edit"
         QString caption = button->defaultAction()->text();
@@ -1842,8 +1849,26 @@ void MainWindow::on_actionViewInstanceScreenshotsFolder_triggered()
     }
 }
 
+void MainWindow::showGallery()
+{
+    if (m_gallery == nullptr) {
+        // without a parent, so that it does not stay above this window
+        m_gallery = new GalleryWindow();
+        connect(this, &QObject::destroyed, m_gallery, &QObject::deleteLater);
+    }
+    if (m_gallery->isMinimized()) {
+        m_gallery->showNormal();
+    }
+    m_gallery->show();
+    m_gallery->raise();
+    m_gallery->activateWindow();
+}
+
 void MainWindow::closeEvent(QCloseEvent* event)
 {
+    if (m_gallery != nullptr) {
+        m_gallery->close();
+    }
     // Save the window state and geometry.
     APPLICATION->settings()->set("MainWindowGeometry", QString::fromUtf8(saveGeometry().toBase64()));
     event->accept();

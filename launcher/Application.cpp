@@ -831,6 +831,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("ConsoleWindowState", "");
         m_settings->registerSetting("ConsoleWindowGeometry", "");
+        m_settings->registerSetting("GalleryWindowGeometry", "");
 
         m_settings->registerSetting("SettingsGeometry", "");
 

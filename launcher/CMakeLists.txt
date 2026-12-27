@@ -1086,6 +1086,11 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/UntrustedModsDialog.cpp
     ui/dialogs/UntrustedModsDialog.h
 
+    ui/gallery/GalleryModel.cpp
+    ui/gallery/GalleryModel.h
+    ui/gallery/GalleryWindow.cpp
+    ui/gallery/GalleryWindow.h
+
     ui/dialogs/skins/SkinActions.cpp
     ui/dialogs/skins/SkinActions.h
     ui/dialogs/skins/SkinManageDialog.cpp
