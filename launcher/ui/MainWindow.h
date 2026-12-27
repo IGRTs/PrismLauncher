@@ -238,6 +238,7 @@ class MainWindow : public QMainWindow {
     void showGallery();
     void updateInfoLabel();
 
+    void paintMenuBar();
     void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
     void setCatBackground(bool enabled);
     void updateCatState();

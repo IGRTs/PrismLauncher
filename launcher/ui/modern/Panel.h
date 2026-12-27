@@ -21,6 +21,8 @@ class Panel : public QWidget {
     void setColor(const QColor& color);
     /// Solid beside the contents, which are at this edge, and fading into the window backdrop at the opposite one and at the bottom
     void setFade(Qt::Edge solidEdge);
+    /// The picture of that background, for what is not a panel but has to continue one
+    static QImage renderFade(const QSize& logicalSize, qreal ratio, Qt::Edge solidEdge, bool alongBottom = true);
 
    signals:
     void resized();
@@ -33,4 +35,5 @@ class Panel : public QWidget {
     QColor m_color;
     Qt::Edges m_solidEdge;
     QImage m_fade;
+    QSize m_fadeSize;
 };

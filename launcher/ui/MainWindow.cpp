@@ -66,6 +66,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPainter>
 #include <QProgressDialog>
 #include <QShortcut>
 #include <QStatusBar>
@@ -145,6 +146,7 @@
 #include "MMCTime.h"
 
 namespace {
+constexpr int s_minimumHeight = 610;
 QString profileInUseFilter(const QString& profile, bool used)
 {
     if (used) {
@@ -358,7 +360,8 @@ void MainWindow::createInterface()
     statusBar()->hide();
 
     m_frame = new WindowFrame(this);
-    setMinimumSize(ModernStyle::SkinPanelWidth + 730, 610);
+    setMinimumSize(ModernStyle::SkinPanelWidth + 730, s_minimumHeight);
+    ui->menuBar->installEventFilter(this);
 
     updatePalette();
 
@@ -675,6 +678,12 @@ void MainWindow::retranslateUi()
         m_nameLabel->setText(tr("No Instance Selected"));
     }
     ui->retranslateUi(this);
+    // since a button has this menu too, the title of the menu only reaches the button
+    for (auto* action : ui->menuBar->actions()) {
+        if (action->menu() == ui->foldersMenu) {
+            action->setText(ui->foldersMenu->title());
+        }
+    }
     updateInfoLabel();
     m_addAccountAction->setText(tr("Add account"));
     m_galleryAction->setText(tr("Screenshot gallery"));
@@ -1005,8 +1014,34 @@ void MainWindow::defaultAccountChanged()
     m_skinPanel->setAccount(nullptr);
 }
 
+void MainWindow::paintMenuBar()
+{
+    // continue what is below it
+    QPainter painter(ui->menuBar);
+    const QRect bar = ui->menuBar->rect();
+    painter.fillRect(bar.adjusted(m_skinPanel->width(), 0, -m_sidePanel->width(), 0), ModernStyle::SolidMain);
+    const auto drawSide = [this, &painter, &bar](int x, int width, Qt::Edge solidEdge) {
+        if (m_frame->isCustom()) {
+            painter.drawImage(x, 0, Panel::renderFade({ width, bar.height() }, devicePixelRatioF(), solidEdge, false));
+        } else {
+            painter.fillRect(x, 0, width, bar.height(), ModernStyle::SolidMain);
+        }
+    };
+    drawSide(0, m_skinPanel->width(), Qt::RightEdge);
+    drawSide(bar.width() - m_sidePanel->width(), m_sidePanel->width(), Qt::LeftEdge);
+}
+
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
 {
+    if (obj == ui->menuBar) {
+        if (ev->type() == QEvent::Paint && ModernStyle::isActive()) {
+            paintMenuBar();
+        } else if (ev->type() == QEvent::Show || ev->type() == QEvent::Hide) {
+            // it takes space from the panels
+            const int height = ev->type() == QEvent::Show ? ui->menuBar->sizeHint().height() : 0;
+            setMinimumHeight(s_minimumHeight + height);
+        }
+    }
     if (obj == view) {
         if (ev->type() == QEvent::KeyPress) {
             secretEventFilter->input(ev);
