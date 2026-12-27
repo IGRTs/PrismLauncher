@@ -370,8 +370,8 @@ void MainWindow::createInterface()
         m_skinPanel->setFade(Qt::RightEdge);
         m_sidePanel->setFade(Qt::LeftEdge);
     } else {
-        m_skinPanel->setColor(ModernStyle::SolidSide);
-        m_sidePanel->setColor(ModernStyle::SolidSide);
+        m_skinPanel->setColor(ModernStyle::SolidMain);
+        m_sidePanel->setColor(ModernStyle::SolidMain);
     }
     m_sidePanel->setFixedWidth(ModernStyle::SidePanelWidth);
     WindowFrame::setDragArea(m_sidePanel);

@@ -19,7 +19,7 @@ class Panel : public QWidget {
     explicit Panel(QWidget* parent = nullptr) : QWidget(parent) {}
 
     void setColor(const QColor& color);
-    /// Solid beside the contents, which are at this edge, and fading into the window backdrop at the other ones
+    /// Solid beside the contents, which are at this edge, and fading into the window backdrop at the opposite one and at the bottom
     void setFade(Qt::Edge solidEdge);
 
    signals:

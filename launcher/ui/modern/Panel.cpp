@@ -15,40 +15,40 @@
 #include "ModernStyle.h"
 
 namespace {
-/// How much of a blurred range covers a point
-double blurredRange(double position, double start, double end)
+/// From 0 to 1 between two points, without corners
+double smoothRange(double position, double start, double end)
 {
-    // this is how a Gaussian blur of a sharp range looks like
-    constexpr double blur = 48;
-    const auto step = [](double distance) { return 0.5 * (1 + std::erf(distance / (blur * std::sqrt(2.0)))); };
-    return step(position - start) * step(end - position);
+    const double t = qBound(0.0, (position - start) / (end - start), 1.0);
+    return t * t * (3 - 2 * t);
 }
 
 QImage renderFade(const QSize& size, bool solidLeft)
 {
-    // the solid center goes beyond the edge shared with the contents, so that it does not fade there
-    constexpr int beyond = 150;
-    constexpr int outer = 50;
-    constexpr int top = 58;
-    constexpr int bottom = 54;
-    const double left = solidLeft ? -beyond : outer;
-    const double right = size.width() - (solidLeft ? outer : -beyond);
-
-    QList<double> columns(size.width());
-    for (int x = 0; x < size.width(); ++x) {
-        columns[x] = blurredRange(x + 0.5, left, right);
-    }
+    // in parts of the width, from the contents to the edge of the window: where the backdrop starts to be seen
+    constexpr double sideStart = 0.42;
+    // it is also seen along the bottom, from the outer corner, and disappears before the contents
+    constexpr double bottomHeight = 170;
+    constexpr double bottomFull = 0.44;
+    constexpr double bottomEnd = 0.96;
+    // the same color as the contents beside them, so that there is no line between them
+    const double inner = ModernStyle::SolidMain.red();
+    const double outer = ModernStyle::FadeEdge.red();
 
     QImage result(size, QImage::Format_ARGB32_Premultiplied);
     for (int y = 0; y < size.height(); ++y) {
-        const double row = blurredRange(y + 0.5, top, size.height() - bottom);
+        const double fromBottom = (size.height() - y - 0.5) / bottomHeight;
         auto* line = reinterpret_cast<QRgb*>(result.scanLine(y));
         for (int x = 0; x < size.width(); ++x) {
-            const double cover = row * columns[x];
-            // the center over a layer of black
-            const double alpha = cover + (1 - cover) * ModernStyle::ShadeEdge;
-            const int tone = qRound(ModernStyle::SolidCenter.red() * cover);
-            line[x] = qRgba(tone, tone, tone, qRound(255 * alpha));
+            const double position = (x + 0.5) / size.width();
+            const double fromContents = solidLeft ? position : 1 - position;
+            const double side = 1 - smoothRange(fromContents, sideStart, 1);
+            const double bottom = smoothRange(std::hypot(1 - fromContents, fromBottom), bottomFull, bottomEnd);
+            const double cover = side * bottom;
+            // a solid layer, where it covers, over a translucent one
+            const double veil = (1 - cover) * ModernStyle::ShadeEdge;
+            const double tone = inner + (outer - inner) * smoothRange(fromContents, 0, 0.8);
+            const int color = qRound(tone * cover + outer * veil);
+            line[x] = qRgba(color, color, color, qRound(255 * (cover + veil)));
         }
     }
     return result;

@@ -100,9 +100,9 @@ inline const QColor Pending{ 240, 180, 90 };
 
 // layer painted over the blurred backdrop, which is only seen through the side panels
 constexpr qreal ShadeSide = 0.32;
-// in the main window the side panels go from this layer, at the edges, to a solid center
-constexpr qreal ShadeEdge = 0.24;
-inline const QColor SolidCenter{ 28, 28, 28 };
+// in the main window the side panels go from this layer, at the edges, to the color of the contents
+constexpr qreal ShadeEdge = 0.56;
+inline const QColor FadeEdge{ 24, 24, 24 };
 
 // the contents, and the side panels where the backdrop is not available
 inline const QColor SolidMain{ 32, 32, 32 };
