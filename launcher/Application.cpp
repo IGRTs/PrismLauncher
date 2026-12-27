@@ -744,7 +744,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Memory
         m_settings->registerSetting({ "MinMemAlloc", "MinMemoryAlloc" }, 512);
         m_settings->registerSetting({ "MaxMemAlloc", "MaxMemoryAlloc" }, SysInfo::defaultMaxJvmMem());
-        m_settings->registerSetting("LowMemWarning", true);
+        m_settings->registerSetting("LowMemWarning", false);
 
         // Java Settings
         m_settings->registerSetting("JavaPath", "");
