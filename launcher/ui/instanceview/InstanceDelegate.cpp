@@ -93,12 +93,14 @@ void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, co
         painter->drawRoundedRect(option.rect, 14, 14);
     }
     const auto* view = qobject_cast<const InstanceView*>(option.widget);
-    if (option.state.testFlag(QStyle::State_Selected)) {
-        painter->setBrush(option.palette.brush(QPalette::Highlight));
-        painter->drawRoundedRect(labelRect, 7, 7);
-    } else if (view != nullptr && view->isPaintingCat()) {
+    if (view != nullptr && view->isPaintingCat()) {
         // keep the text readable over the picture
         painter->setBrush(ModernStyle::black(0.65));
+        painter->drawRoundedRect(labelRect, 7, 7);
+    }
+    if (option.state.testFlag(QStyle::State_Selected)) {
+        // translucent, instead of the solid highlight of the theme
+        painter->setBrush(ModernStyle::white(ModernStyle::ToneHover));
         painter->drawRoundedRect(labelRect, 7, 7);
     }
     painter->restore();
@@ -201,11 +203,7 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     QPalette::ColorGroup cg = opt.state & QStyle::State_Enabled ? QPalette::Normal : QPalette::Disabled;
     if (cg == QPalette::Normal && !(opt.state & QStyle::State_Active))
         cg = QPalette::Inactive;
-    if (opt.state & QStyle::State_Selected) {
-        painter->setPen(opt.palette.color(cg, QPalette::HighlightedText));
-    } else {
-        painter->setPen(opt.palette.color(cg, QPalette::Text));
-    }
+    painter->setPen(opt.palette.color(cg, QPalette::Text));
 
     // draw the text
     const int lineCount = textLayout.lineCount();
