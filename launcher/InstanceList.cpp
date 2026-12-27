@@ -307,8 +307,17 @@ void InstanceList::setGroupIconKey(const GroupId& groupName, const QString& icon
     }
 }
 
+void InstanceList::setGroupOrder(const QStringList& order)
+{
+    if (m_groupOrder != order) {
+        m_groupOrder = order;
+        saveGroupList();
+    }
+}
+
 void InstanceList::deleteGroup(const GroupId& name)
 {
+    m_groupOrder.removeAll(name);
     m_groupDataCache.remove(name);
     m_collapsedGroups.remove(name);
 
@@ -339,6 +348,15 @@ void InstanceList::renameGroup(const QString& src, const QString& dst)
 
     if (m_collapsedGroups.remove(src)) {
         m_collapsedGroups.insert(dst);
+    }
+    if (const auto position = m_groupOrder.indexOf(src); position != -1) {
+        m_groupOrder[position] = dst;
+        // a group with this name may have existed before
+        for (auto i = m_groupOrder.size() - 1; i >= 0; --i) {
+            if (i != position && m_groupOrder[i] == dst) {
+                m_groupOrder.removeAt(i);
+            }
+        }
     }
 
     bool modified = false;
@@ -790,6 +808,9 @@ void InstanceList::saveGroupList()
         ungrouped.insert("hidden", QJsonValue(true));
         toplevel.insert("ungrouped", ungrouped);
     }
+    if (!m_groupOrder.isEmpty()) {
+        toplevel.insert("order", QJsonArray::fromStringList(m_groupOrder));
+    }
     QJsonDocument doc(toplevel);
     auto res = FS::write(groupFileName, doc.toJson());
     if (!res) {
@@ -808,6 +829,7 @@ void InstanceList::loadGroupList()
     m_instanceGroupIndex.clear();
     m_groupDataCache.clear();
     m_collapsedGroups.clear();
+    m_groupOrder.clear();
 
     bool migratingLegacyGroups = false;
 
@@ -893,6 +915,11 @@ void InstanceList::loadGroupList()
     if (ungroupedHidden) {
         // empty string represents ungrouped "group"
         m_collapsedGroups.insert("");
+    }
+    for (const auto& value : rootObj.value("order").toArray()) {
+        if (value.isString() && !m_groupOrder.contains(value.toString())) {
+            m_groupOrder.append(value.toString());
+        }
     }
     m_groupsLoaded = true;
     qDebug() << "Group list loaded.";

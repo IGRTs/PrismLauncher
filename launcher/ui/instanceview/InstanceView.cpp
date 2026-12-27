@@ -47,8 +47,11 @@
 #include <QPersistentModelIndex>
 #include <QScrollBar>
 #include <QtMath>
+#include <algorithm>
+#include <limits>
 
 #include "VisualGroup.h"
+#include "ui/modern/ModernStyle.h"
 #include "ui/themes/CatPainter.h"
 #include "ui/themes/ThemeManager.h"
 
@@ -63,6 +66,8 @@ InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
     setAcceptDrops(true);
     setAutoScroll(true);
     setPaintCat(APPLICATION->settings()->get("TheCat").toBool());
+    m_groupScrollTimer.setInterval(16);
+    connect(&m_groupScrollTimer, &QTimer::timeout, this, &InstanceView::scrollWhileMovingGroup);
     connect(verticalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
     connect(horizontalScrollBar(), &QScrollBar::valueChanged, viewport(), QOverload<>::of(&QWidget::update));
 }
@@ -193,6 +198,15 @@ void InstanceView::updateGeometries()
 
     qDeleteAll(m_groups);
     m_groups = cats.values();
+    if (m_fOrder) {
+        const QStringList order = m_fOrder();
+        const auto position = [&order](const VisualGroup* group) {
+            const auto index = order.indexOf(group->text);
+            return index == -1 ? std::numeric_limits<qsizetype>::max() : index;
+        };
+        std::stable_sort(m_groups.begin(), m_groups.end(),
+                         [&position](const VisualGroup* left, const VisualGroup* right) { return position(left) < position(right); });
+    }
     updateScrollbar();
     viewport()->update();
 }
@@ -278,6 +292,8 @@ void InstanceView::mousePressEvent(QMouseEvent* event)
         VisualGroup::HitResults hitResult;
         m_pressedCategory = categoryAt(geometryPos, hitResult);
         if (m_pressedCategory && hitResult & VisualGroup::CheckboxHit) {
+            m_pressedGroup = m_pressedCategory->text;
+            m_groupGrabOffset = geometryPos.y() - m_pressedCategory->verticalPosition();
             setState(m_pressedCategory->collapsed ? ExpandingState : CollapsingState);
             event->accept();
             return;
@@ -315,9 +331,26 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
     QPoint visualPos = event->pos();
     QPoint geometryPos = event->pos() + offset();
 
+    if (m_movingGroup) {
+        m_cursorPosition = visualPos;
+        if (event->buttons().testFlag(Qt::LeftButton)) {
+            viewport()->update();
+        } else {
+            // released somewhere else
+            stopMovingGroup(false);
+        }
+        return;
+    }
+
     setHoveredIndex(indexAt(visualPos));
+    updateHoveredHeader(visualPos);
 
     if (state() == ExpandingState || state() == CollapsingState) {
+        if (event->buttons().testFlag(Qt::LeftButton) && m_groups.size() > 1 &&
+            (m_pressedPosition - geometryPos).manhattanLength() > QApplication::startDragDistance()) {
+            m_cursorPosition = visualPos;
+            startMovingGroup();
+        }
         return;
     }
 
@@ -367,7 +400,172 @@ void InstanceView::setHoveredIndex(const QModelIndex& index)
 void InstanceView::leaveEvent(QEvent* event)
 {
     setHoveredIndex({});
+    if (m_headerHovered && !m_movingGroup) {
+        m_headerHovered = false;
+        viewport()->update();
+    }
     QAbstractItemView::leaveEvent(event);
+}
+
+void InstanceView::keyPressEvent(QKeyEvent* event)
+{
+    if (m_movingGroup) {
+        if (event->key() == Qt::Key_Escape) {
+            stopMovingGroup(false);
+        }
+        event->accept();
+        return;
+    }
+    QAbstractItemView::keyPressEvent(event);
+}
+
+void InstanceView::hideEvent(QHideEvent* event)
+{
+    if (m_movingGroup) {
+        stopMovingGroup(false);
+    }
+    QAbstractItemView::hideEvent(event);
+}
+
+void InstanceView::updateHoveredHeader(const QPoint& position)
+{
+    VisualGroup::HitResults hitResult;
+    const auto* group = categoryAt(position + offset(), hitResult);
+    const bool hovered = group != nullptr && hitResult.testFlag(VisualGroup::CheckboxHit);
+    const QString name = hovered ? group->text : QString();
+    if (hovered != m_headerHovered || name != m_hoveredGroup) {
+        m_headerHovered = hovered;
+        m_hoveredGroup = name;
+        viewport()->update();
+    }
+}
+
+int InstanceView::groupPosition(const QString& name) const
+{
+    for (int i = 0; i < m_groups.size(); ++i) {
+        if (m_groups[i]->text == name) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int InstanceView::groupPositionAt(const QPoint& point)
+{
+    executeDelayedItemsLayout();
+
+    VisualGroup::HitResults hitResult;
+    const auto* group = categoryAt(point + offset(), hitResult);
+    return group != nullptr ? groupPosition(group->text) : -1;
+}
+
+void InstanceView::moveGroup(const QString& name, int position)
+{
+    const int from = groupPosition(name);
+    const int to = qBound(0, position, groupCount() - 1);
+    if (from == -1 || from == to) {
+        return;
+    }
+    QStringList order;
+    for (const auto* group : m_groups) {
+        order.append(group->text);
+    }
+    order.move(from, to);
+    emit groupOrderChanged(order);
+    updateGeometries();
+}
+
+void InstanceView::startMovingGroup()
+{
+    m_movingGroup = true;
+    setState(NoState);
+    setHoveredIndex({});
+    viewport()->setCursor(Qt::ClosedHandCursor);
+    // Escape cancels it wherever the focus is
+    grabKeyboard();
+    m_groupScrollTimer.start();
+    viewport()->update();
+}
+
+void InstanceView::stopMovingGroup(bool apply)
+{
+    const int from = groupPosition(m_pressedGroup);
+    const int to = groupDropPosition();
+    m_movingGroup = false;
+    m_headerHovered = false;
+    m_pressedCategory = nullptr;
+    m_groupScrollTimer.stop();
+    viewport()->unsetCursor();
+    releaseKeyboard();
+    if (apply && from != -1) {
+        // the group itself leaves its place
+        moveGroup(m_pressedGroup, to > from ? to - 1 : to);
+    }
+    viewport()->update();
+}
+
+void InstanceView::scrollWhileMovingGroup()
+{
+    constexpr int edge = 48;
+    int distance = 0;
+    if (m_cursorPosition.y() < edge) {
+        distance = m_cursorPosition.y() - edge;
+    } else if (m_cursorPosition.y() > viewport()->height() - edge) {
+        distance = m_cursorPosition.y() - (viewport()->height() - edge);
+    }
+    if (distance != 0) {
+        // faster the closer it is to the edge
+        const int step = qBound(-16, distance / 3, 16);
+        verticalScrollBar()->setValue(verticalScrollBar()->value() + (step != 0 ? step : (distance > 0 ? 1 : -1)));
+    }
+}
+
+int InstanceView::groupDropPosition() const
+{
+    const int y = m_cursorPosition.y() + verticalOffset();
+    int position = 0;
+    for (const auto* group : m_groups) {
+        if (y > group->verticalPosition() + group->totalHeight() / 2) {
+            ++position;
+        }
+    }
+    return position;
+}
+
+void InstanceView::drawMovingGroup(QPainter& painter, QStyleOptionViewItem option)
+{
+    const int from = groupPosition(m_pressedGroup);
+    if (from == -1) {
+        return;
+    }
+    const int left = m_leftMargin;
+    const int width = viewport()->width() - m_leftMargin - m_rightMargin;
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+
+    // where it would go; nothing would change on either side of its own place
+    const int to = groupDropPosition();
+    if (to != from && to != from + 1) {
+        const int below = to < groupCount() ? m_groups[to]->verticalPosition()
+                                            : m_groups.last()->verticalPosition() + m_groups.last()->totalHeight() + m_categoryMargin;
+        const qreal y = below - m_categoryMargin / 2.0 - verticalOffset();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(ModernStyle::accentLine());
+        painter.drawRoundedRect(QRectF(left, y - 1.5, width, 3), 1.5, 1.5);
+    }
+
+    // its header follows the mouse; narrower than the line, which would be hidden behind it
+    const int cardWidth = qMin(width, 240);
+    const int cardLeft = qBound(left, left + m_cursorPosition.x() + horizontalOffset() - m_pressedPosition.x(), left + width - cardWidth);
+    const int height = VisualGroup::headerHeight() + 4;
+    const QRect card(cardLeft, m_cursorPosition.y() - m_groupGrabOffset - 2, cardWidth, height);
+    painter.setPen(ModernStyle::white(0.14));
+    painter.setBrush(ModernStyle::SolidPopup);
+    painter.drawRoundedRect(QRectF(card).adjusted(0.5, 0.5, -0.5, -0.5), 9, 9);
+    option.rect = card.adjusted(12, 2, -8, 0);
+    option.state |= QStyle::State_MouseOver;
+    m_groups[from]->drawHeader(&painter, option);
+    painter.restore();
 }
 
 void InstanceView::setBottomMargin(int margin)
@@ -382,6 +580,17 @@ void InstanceView::mouseReleaseEvent(QMouseEvent* event)
 
     QPoint visualPos = event->pos();
     QPoint geometryPos = event->pos() + offset();
+
+    if (m_movingGroup) {
+        if (event->button() == Qt::LeftButton) {
+            m_cursorPosition = visualPos;
+            stopMovingGroup(true);
+            updateHoveredHeader(visualPos);
+        }
+        event->accept();
+        return;
+    }
+
     QPersistentModelIndex index = indexAt(visualPos);
 
     VisualGroup::HitResults hitResult;
@@ -527,7 +736,10 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         option.rect.setHeight(height);
         option.rect.setLeft(m_leftMargin);
         option.rect.setRight(wpWidth - m_rightMargin);
+        option.state.setFlag(QStyle::State_MouseOver, m_headerHovered && !m_movingGroup && category->text == m_hoveredGroup);
+        painter.setOpacity(m_movingGroup && category->text == m_pressedGroup ? 0.3 : 1);
         category->drawHeader(&painter, option);
+        painter.setOpacity(1);
         option.rect = backup;
     }
 
@@ -549,7 +761,13 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         if (!(flags & Qt::ItemIsEnabled)) {
             option.state &= ~QStyle::State_Enabled;
         }
+        const bool moving = m_movingGroup && index.data(InstanceViewRoles::GroupRole).toString() == m_pressedGroup;
+        painter.setOpacity(moving ? 0.3 : 1);
         itemDelegate()->paint(&painter, option, index);
+    }
+    painter.setOpacity(1);
+    if (m_movingGroup) {
+        drawMovingGroup(painter, option);
     }
 
     /*

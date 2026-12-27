@@ -158,7 +158,8 @@ void VisualGroup::drawHeader(QPainter* painter, const QStyleOptionViewItem& opti
     QPen pen;
     pen.setWidth(2);
     QColor penColor = option.palette.text().color();
-    penColor.setAlphaF(0.5f);
+    const bool hovered = option.state.testFlag(QStyle::State_MouseOver);
+    penColor.setAlphaF(hovered ? 0.85f : 0.5f);
     pen.setColor(penColor);
     painter->setPen(pen);
     painter->setRenderHint(QPainter::Antialiasing);
@@ -170,6 +171,22 @@ void VisualGroup::drawHeader(QPainter* painter, const QStyleOptionViewItem& opti
     const int iconSize = fontMetrics.height() * 1.2;
     const int textOffsetLeft = hasIcon ? iconOffsetLeft + iconSize + 7 : iconOffsetLeft;
     const QString& textToDraw = text.isEmpty() ? QObject::tr("Ungrouped") : text;
+
+    // BEGIN: handle
+    if (hovered) {
+        painter->save();
+        painter->setPen(Qt::NoPen);
+        QColor dotColor = penColor;
+        dotColor.setAlphaF(0.45f);
+        painter->setBrush(dotColor);
+        for (int column = 0; column < 2; ++column) {
+            for (int row = -1; row <= 1; ++row) {
+                painter->drawEllipse(QPointF(optRect.left() - 5 + column * 4, centerHeight + row * 4), 1.1, 1.1);
+            }
+        }
+        painter->restore();
+    }
+    // END: handle
 
     // BEGIN: arrow
     {

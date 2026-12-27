@@ -252,6 +252,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         view->setSourceOfGroupCollapseStatus(
             [](const QString& groupName) -> bool { return APPLICATION->instances()->isGroupCollapsed(groupName); });
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
+        view->setSourceOfGroupOrder([] { return APPLICATION->instances()->groupOrder(); });
+        connect(view, &InstanceView::groupOrderChanged, APPLICATION->instances(), &InstanceList::setGroupOrder);
         // the panel behind shows through
         view->viewport()->setAutoFillBackground(false);
         m_mainPanel->layout()->addWidget(view);
@@ -751,8 +753,13 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
         actions.prepend(actionVoid);
     } else {
         auto group = view->groupNameAt(pos);
+        const int position = view->groupPositionAt(pos);
 
-        auto* actionVoid = new QAction(group.isNull() ? BuildConfig.LAUNCHER_DISPLAYNAME : group, menu);
+        QString title = group;
+        if (group.isEmpty()) {
+            title = position != -1 ? QObject::tr("Ungrouped") : BuildConfig.LAUNCHER_DISPLAYNAME;
+        }
+        auto* actionVoid = new QAction(title, menu);
         actionVoid->setEnabled(false);
 
         auto* actionCreateInstance = new QAction(tr("&Create instance"), menu);
@@ -786,6 +793,19 @@ void MainWindow::showInstanceContextMenu(const QPoint& pos)
                 connect(actionRemoveGroupIcon, &QAction::triggered, this, [this, group] { removeGroupIcon(group); });
                 actions.append(actionRemoveGroupIcon);
             }
+        }
+
+        // the groups can also be dragged by their header
+        if (position != -1 && view->groupCount() > 1) {
+            auto* actionMoveUp = new QAction(tr("Move group up"), menu);
+            actionMoveUp->setEnabled(position > 0);
+            connect(actionMoveUp, &QAction::triggered, this, [this, group, position] { view->moveGroup(group, position - 1); });
+            actions.append(actionMoveUp);
+
+            auto* actionMoveDown = new QAction(tr("Move group down"), menu);
+            actionMoveDown->setEnabled(position < view->groupCount() - 1);
+            connect(actionMoveDown, &QAction::triggered, this, [this, group, position] { view->moveGroup(group, position + 1); });
+            actions.append(actionMoveDown);
         }
     }
     menu->addActions(actions);

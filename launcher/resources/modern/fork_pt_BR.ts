@@ -124,6 +124,14 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Move group up</source>
+        <translation>Mover grupo para cima</translation>
+    </message>
+    <message>
+        <source>Move group down</source>
+        <translation>Mover grupo para baixo</translation>
+    </message>
+    <message>
         <source>Add account</source>
         <translation>Adicionar conta</translation>
     </message>

@@ -70,6 +70,7 @@ struct VisualGroup {
     void update();
 
     /// draw the header at y-position.
+    /// The state of the option tells whether the mouse is over it, which shows that it can be dragged.
     void drawHeader(QPainter* painter, const QStyleOptionViewItem& option) const;
 
     /// height of the group, in total. includes a small bit of padding.

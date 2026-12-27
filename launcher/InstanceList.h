@@ -120,6 +120,10 @@ class InstanceList : public QAbstractListModel {
     QString getGroupIconKey(const GroupId& groupName) const;
     void setGroupIconKey(const GroupId& groupName, const QString& iconKey);
 
+    /// Order chosen by the user. The groups that are not in it come after the others, by name. Empty if it was never changed.
+    QStringList groupOrder() const { return m_groupOrder; }
+    void setGroupOrder(const QStringList& order);
+
     void deleteGroup(const GroupId& name);
     void renameGroup(const GroupId& src, const GroupId& dst);
     bool trashInstance(const InstanceId& id);
@@ -199,6 +203,7 @@ class InstanceList : public QAbstractListModel {
     QFileSystemWatcher* m_watcher;
     // FIXME: this is so inefficient that looking at it is almost painful.
     QSet<QString> m_collapsedGroups;
+    QStringList m_groupOrder;
     QMap<InstanceId, GroupId> m_instanceGroupIndex;
     QSet<InstanceId> m_instanceSet;
     bool m_groupsLoaded = false;

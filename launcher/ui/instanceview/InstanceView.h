@@ -39,6 +39,7 @@
 #include <QLineEdit>
 #include <QListView>
 #include <QScrollBar>
+#include <QTimer>
 #include <functional>
 #include "VisualGroup.h"
 #include "ui/themes/CatPainter.h"
@@ -58,6 +59,15 @@ class InstanceView : public QAbstractItemView {
 
     using visibilityFunction = std::function<bool(const QString&)>;
     void setSourceOfGroupCollapseStatus(visibilityFunction f) { m_fVisibility = f; }
+
+    /// Names of the groups in the order in which they are shown; the missing ones come after them
+    using orderFunction = std::function<QStringList()>;
+    void setSourceOfGroupOrder(orderFunction f) { m_fOrder = std::move(f); }
+    int groupPosition(const QString& name) const;
+    /// Position of the group at this point, or -1
+    int groupPositionAt(const QPoint& point);
+    int groupCount() const { return static_cast<int>(m_groups.size()); }
+    void moveGroup(const QString& name, int position);
 
     /// return geometry rectangle occupied by the specified model item
     QRect geometryRect(const QModelIndex& index) const;
@@ -97,6 +107,7 @@ class InstanceView : public QAbstractItemView {
    signals:
     void droppedURLs(QList<QUrl> urls);
     void groupStateChanged(QString group, bool collapsed);
+    void groupOrderChanged(QStringList groups);
 
    protected:
     bool isIndexHidden(const QModelIndex& index) const override;
@@ -107,6 +118,8 @@ class InstanceView : public QAbstractItemView {
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void leaveEvent(QEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
 
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
@@ -122,6 +135,7 @@ class InstanceView : public QAbstractItemView {
     QList<VisualGroup*> m_groups;
 
     visibilityFunction m_fVisibility;
+    orderFunction m_fOrder;
 
     // geometry
     int m_leftMargin = 14;
@@ -140,7 +154,17 @@ class InstanceView : public QAbstractItemView {
     QPersistentModelIndex m_pressedIndex;
     QPersistentModelIndex m_hoveredIndex;
     bool m_pressedAlreadySelected;
-    VisualGroup* m_pressedCategory;
+    VisualGroup* m_pressedCategory = nullptr;
+
+    // group that is being moved; by name, because the groups are created again when something changes
+    bool m_movingGroup = false;
+    QString m_pressedGroup;
+    int m_groupGrabOffset = 0;
+    QPoint m_cursorPosition;
+    QTimer m_groupScrollTimer;
+    // group whose header is under the mouse
+    bool m_headerHovered = false;
+    QString m_hoveredGroup;
     QItemSelectionModel::SelectionFlag m_ctrlDragSelectionFlag;
     QPoint m_lastDragPosition;
 
@@ -153,6 +177,13 @@ class InstanceView : public QAbstractItemView {
 
    private: /* methods */
     void setHoveredIndex(const QModelIndex& index);
+    void updateHoveredHeader(const QPoint& position);
+    void startMovingGroup();
+    void stopMovingGroup(bool apply);
+    void scrollWhileMovingGroup();
+    /// Position between the groups where the one that is being moved would go
+    int groupDropPosition() const;
+    void drawMovingGroup(QPainter& painter, QStyleOptionViewItem option);
     int itemWidth() const;
     int calculateItemsPerRow() const;
     int verticalScrollToValue(const QModelIndex& index, const QRect& rect, QListView::ScrollHint hint) const;
