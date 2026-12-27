@@ -32,6 +32,7 @@ class EditableLabel : public QWidget {
     explicit EditableLabel(QWidget* parent);
 
     void setText(const QString& text);
+    void setTextFont(const QFont& font);
 
     bool eventFilter(QObject* watched, QEvent* event) override;
 

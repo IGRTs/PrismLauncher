@@ -45,6 +45,19 @@
 #include <QTextEdit>
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "InstanceView.h"
+#include "ui/modern/ModernStyle.h"
+
+namespace {
+constexpr int s_iconSize = 48;
+// space above the icon, and between the icon and the text
+constexpr int s_iconTop = 8;
+constexpr int s_textGap = 9;
+constexpr int s_textTop = s_iconTop + s_iconSize + s_textGap;
+// space around the text, inside of the selection highlight
+constexpr int s_textBottom = 8;
+constexpr QMargins s_labelPadding(8, 3, 8, 3);
+}  // namespace
 
 // Origin: Qt
 static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& height, qreal& widthUsed)
@@ -69,15 +82,25 @@ static void viewItemTextLayout(QTextLayout& textLayout, int lineWidth, qreal& he
 
 ListViewDelegate::ListViewDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
 
-void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, const QRect& rect)
+void drawSelectionRect(QPainter* painter, const QStyleOptionViewItem& option, const QRect& labelRect)
 {
-    if ((option.state & QStyle::State_Selected))
-        painter->fillRect(rect, option.palette.brush(QPalette::Highlight));
-    else {
-        QColor backgroundColor = option.palette.color(QPalette::Window);
-        backgroundColor.setAlpha(160);
-        painter->fillRect(rect, QBrush(backgroundColor));
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setPen(Qt::NoPen);
+    if (option.state.testFlag(QStyle::State_MouseOver)) {
+        painter->setBrush(ModernStyle::white(ModernStyle::ToneRest));
+        painter->drawRoundedRect(option.rect, 14, 14);
     }
+    const auto* view = qobject_cast<const InstanceView*>(option.widget);
+    if (option.state.testFlag(QStyle::State_Selected)) {
+        painter->setBrush(option.palette.brush(QPalette::Highlight));
+        painter->drawRoundedRect(labelRect, 7, 7);
+    } else if (view != nullptr && view->isPaintingCat()) {
+        // keep the text readable over the picture
+        painter->setBrush(ModernStyle::black(0.65));
+        painter->drawRoundedRect(labelRect, 7, 7);
+    }
+    painter->restore();
 }
 
 void drawBadges(QPainter* painter, const QStyleOptionViewItem& option, BaseInstance* instance, QIcon::Mode mode, QIcon::State state)
@@ -115,19 +138,17 @@ void drawBadges(QPainter* painter, const QStyleOptionViewItem& option, BaseInsta
 
 static QSize viewItemTextSize(const QStyleOptionViewItem* option)
 {
-    QStyle* style = option->widget ? option->widget->style() : QApplication::style();
     QTextOption textOption;
     textOption.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     QTextLayout textLayout;
     textLayout.setTextOption(textOption);
     textLayout.setFont(option->font);
     textLayout.setText(option->text);
-    const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, option, option->widget) + 1;
-    QRect bounds(0, 0, 100 - 2 * textMargin, 600);
+    QRect bounds(0, 0, 100 - 2 * s_labelPadding.left(), 600);
     qreal height = 0, widthUsed = 0;
     viewItemTextLayout(textLayout, bounds.width(), height, widthUsed);
     const QSize size(qCeil(widthUsed), qCeil(height));
-    return QSize(size.width() + 2 * textMargin, size.height());
+    return QSize(size.width() + 2 * s_labelPadding.left(), size.height());
 }
 
 void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const
@@ -142,32 +163,37 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     opt.textElideMode = Qt::ElideRight;
     opt.displayAlignment = Qt::AlignTop | Qt::AlignHCenter;
 
-    QStyle* style = opt.widget ? opt.widget->style() : QApplication::style();
-
-    const int iconSize = 48;
     QRect iconbox = opt.rect;
-    const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, 0, opt.widget) + 1;
-    QRect textRect = opt.rect;
-    QRect textHighlightRect = textRect;
-    // clip the decoration on top, remove width padding
-    textRect.adjust(textMargin, iconSize + textMargin + 5, -textMargin, 0);
-
-    textHighlightRect.adjust(0, iconSize + 5, 0, 0);
-
-    // draw background
-    drawSelectionRect(painter, opt, textHighlightRect);
+    const QRect textRect = opt.rect.adjusted(s_labelPadding.left(), s_textTop, -s_labelPadding.left(), 0);
 
     // icon mode and state, also used for badges
     QIcon::Mode mode = QIcon::Normal;
     if (!(opt.state & QStyle::State_Enabled))
         mode = QIcon::Disabled;
-    else if (opt.state & QStyle::State_Selected)
-        mode = QIcon::Selected;
     QIcon::State state = opt.state & QStyle::State_Open ? QIcon::On : QIcon::Off;
+
+    // lay out the text
+    QTextOption textOption;
+    textOption.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    textOption.setTextDirection(opt.direction);
+    textOption.setAlignment(QStyle::visualAlignment(opt.direction, opt.displayAlignment));
+    QTextLayout textLayout;
+    textLayout.setTextOption(textOption);
+    textLayout.setFont(opt.font);
+    textLayout.setText(opt.text);
+
+    qreal width, height;
+    viewItemTextLayout(textLayout, textRect.width(), height, width);
+
+    // draw background
+    QRect labelRect(0, 0, qCeil(width), qCeil(height));
+    labelRect.moveTo(textRect.center().x() - labelRect.width() / 2, textRect.top());
+    drawSelectionRect(painter, opt, labelRect.marginsAdded(s_labelPadding));
 
     // draw the icon
     {
-        iconbox.setHeight(iconSize);
+        iconbox.translate(0, s_iconTop);
+        iconbox.setHeight(s_iconSize);
         opt.icon.paint(painter, iconbox, Qt::AlignCenter, mode, state);
     }
     // set the text colors
@@ -181,18 +207,6 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     }
 
     // draw the text
-    QTextOption textOption;
-    textOption.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    textOption.setTextDirection(opt.direction);
-    textOption.setAlignment(QStyle::visualAlignment(opt.direction, opt.displayAlignment));
-    QTextLayout textLayout;
-    textLayout.setTextOption(textOption);
-    textLayout.setFont(opt.font);
-    textLayout.setText(opt.text);
-
-    qreal width, height;
-    viewItemTextLayout(textLayout, textRect.width(), height, width);
-
     const int lineCount = textLayout.lineCount();
 
     const QRect layoutRect = QStyle::alignedRect(opt.direction, opt.displayAlignment, QSize(textRect.width(), int(height)), textRect);
@@ -220,9 +234,7 @@ QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem& option, const QMode
     opt.textElideMode = Qt::ElideRight;
     opt.displayAlignment = Qt::AlignTop | Qt::AlignHCenter;
 
-    QStyle* style = opt.widget ? opt.widget->style() : QApplication::style();
-    const int textMargin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &option, opt.widget) + 1;
-    int height = 48 + textMargin * 2 + 5;  // TODO: turn constants into variables
+    int height = s_textTop + s_textBottom;
     QSize szz = viewItemTextSize(&opt);
     height += szz.height();
     // FIXME: maybe the icon items could scale and keep proportions?
@@ -263,9 +275,8 @@ void ListViewDelegate::updateEditorGeometry(QWidget* editor,
                                             const QStyleOptionViewItem& option,
                                             [[maybe_unused]] const QModelIndex& index) const
 {
-    const int iconSize = 48;
     QRect textRect = option.rect;
-    textRect.adjust(0, iconSize + 5, 0, 0);
+    textRect.adjust(0, s_textTop - 4, 0, 0);
     editor->setGeometry(textRect);
 }
 

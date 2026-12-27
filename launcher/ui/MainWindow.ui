@@ -172,9 +172,6 @@
     <addaction name="actionChangeTheme"/>
     <addaction name="separator"/>
     <addaction name="actionCAT"/>
-    <addaction name="actionToggleStatusBar"/>
-    <addaction name="actionLockToolbars"/>
-    <addaction name="separator"/>
    </widget>
    <widget class="QMenu" name="foldersMenu">
     <property name="title">

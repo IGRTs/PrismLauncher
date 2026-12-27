@@ -158,22 +158,22 @@ void VisualGroup::drawHeader(QPainter* painter, const QStyleOptionViewItem& opti
     QPen pen;
     pen.setWidth(2);
     QColor penColor = option.palette.text().color();
-    penColor.setAlphaF(0.6f);
+    penColor.setAlphaF(0.5f);
     pen.setColor(penColor);
     painter->setPen(pen);
     painter->setRenderHint(QPainter::Antialiasing);
 
     // sizes and offsets, to keep things consistent below
-    const int arrowOffsetLeft = fontMetrics.height() / 2 + 7;
-    const int iconOffsetLeft = arrowOffsetLeft * 2;
-    const int textOffsetLeft = hasIcon ? iconOffsetLeft * 2 - fontMetrics.height() / 2 : iconOffsetLeft;
-    const int centerHeight = optRect.top() + fontMetrics.height() / 2;
+    const int arrowOffsetLeft = optRect.left() + 12;
+    const int iconOffsetLeft = arrowOffsetLeft + 16;
+        const int centerHeight = optRect.top() + fontMetrics.height() / 2;
     const int iconSize = fontMetrics.height() * 1.2;
+    const int textOffsetLeft = hasIcon ? iconOffsetLeft + iconSize + 7 : iconOffsetLeft;
     const QString& textToDraw = text.isEmpty() ? QObject::tr("Ungrouped") : text;
 
     // BEGIN: arrow
     {
-        constexpr int arrowSize = 6;
+        constexpr int arrowSize = 4;
         QPolygon arrowPolygon;
         if (collapsed) {
             arrowPolygon << QPoint(arrowOffsetLeft - arrowSize / 2, centerHeight - arrowSize)
@@ -220,12 +220,11 @@ void VisualGroup::drawHeader(QPainter* painter, const QStyleOptionViewItem& opti
 
     // BEGIN: horizontal line
     {
-        penColor.setAlphaF(0.05f);
+        penColor.setAlphaF(0.1f);
         pen.setColor(penColor);
+        pen.setWidth(1);
         painter->setPen(pen);
-        // startPoint is left + arrow + text + space
-        const int startPoint = optRect.left() + fontMetrics.height() +
-                               fontMetrics.size(Qt::AlignLeft | Qt::AlignVCenter, textToDraw).width() + 20 + (hasIcon ? iconSize + 3 : 0);
+        const int startPoint = textOffsetLeft + fontMetrics.horizontalAdvance(textToDraw) + 10;
         painter->setRenderHint(QPainter::Antialiasing, false);
         QPolygon polygon;
         // for some reason the height (yPos) doesn't look centered, so we are adding 1 to the center height

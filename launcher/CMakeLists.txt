@@ -852,6 +852,8 @@ SET(LAUNCHER_SOURCES
     ui/themes/CustomTheme.h
     ui/themes/DarkTheme.cpp
     ui/themes/DarkTheme.h
+    ui/themes/ModernTheme.cpp
+    ui/themes/ModernTheme.h
     ui/themes/ITheme.cpp
     ui/themes/ITheme.h
     ui/themes/HintOverrideProxyStyle.cpp
@@ -1143,6 +1145,19 @@ SET(LAUNCHER_SOURCES
     ui/widgets/EditableLabel.h
     ui/widgets/EditableLabel.cpp
 
+    # GUI - main window controls
+    ui/modern/AccountButton.cpp
+    ui/modern/AccountButton.h
+    ui/modern/Glyphs.cpp
+    ui/modern/Glyphs.h
+    ui/modern/ModernButton.cpp
+    ui/modern/ModernButton.h
+    ui/modern/ModernStyle.h
+    ui/modern/Panel.cpp
+    ui/modern/Panel.h
+    ui/modern/WindowFrame.cpp
+    ui/modern/WindowFrame.h
+
     # GUI - instance group view
     ui/instanceview/InstanceProxyModel.cpp
     ui/instanceview/InstanceProxyModel.h
@@ -1243,6 +1258,10 @@ target_link_libraries(Launcher_logic
     # Required for WinRT
     $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
 )
+if(WIN32)
+    # Custom window frame
+    target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::GuiPrivate dwmapi)
+endif()
 
 # MinGW has three main methods of getting WinRT headers:
 # - Finding and using a pre-installed Windows SDK

@@ -34,7 +34,9 @@
  *      limitations under the License.
  */
 #include "ITheme.h"
+#include <QApplication>
 #include <QDir>
+#include <QFont>
 #include <QStyleFactory>
 #include "Application.h"
 #include "HintOverrideProxyStyle.h"
@@ -42,6 +44,10 @@
 
 void ITheme::apply(bool)
 {
+    // a theme may change the font; start from the default one
+    static const QFont s_defaultFont = QApplication::font();
+    QApplication::setFont(s_defaultFont);
+
     APPLICATION->setStyleSheet(QString());
     QApplication::setStyle(new HintOverrideProxyStyle(QStyleFactory::create(qtTheme())));
     QApplication::setPalette(colorScheme());

@@ -46,6 +46,7 @@
 
 #include "minecraft/auth/MinecraftAccount.h"
 
+class AccountButton;
 class EditableLabel;
 class LaunchController;
 class NewsChecker;
@@ -58,6 +59,9 @@ class MinecraftLauncher;
 class BaseProfilerFactory;
 class InstanceView;
 class KonamiCode;
+class ModernButton;
+class Panel;
+class WindowFrame;
 class InstanceTask;
 
 namespace Ui {
@@ -84,6 +88,7 @@ class MainWindow : public QMainWindow {
 
    protected:
     QMenu* createPopupMenu() override;
+    bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
 
    private slots:
     void onCatToggled(bool);
@@ -215,10 +220,6 @@ class MainWindow : public QMainWindow {
 
     void globalSettingsClosed();
 
-    void setStatusBarVisibility(bool);
-
-    void lockToolbars(bool);
-
 #ifndef Q_OS_MACOS
     void keyReleaseEvent(QKeyEvent* event) override;
 #endif
@@ -228,14 +229,17 @@ class MainWindow : public QMainWindow {
    private:
     void retranslateUi();
 
-    void updateInstanceToolBarOrientation(Qt::Orientation orientation);
+    void createInterface();
+    QWidget* createHeader();
+    void createSidePanel();
+    void placeAccountButton();
+    void updateInfoLabel();
 
     void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
     void setCatBackground(bool enabled);
     void updateCatState();
     void updateInstanceToolIcon(QString new_icon);
     void setSelectedInstanceById(const QString& id);
-    void updateStatusCenter();
     void setInstanceActionsEnabled(bool enabled);
 
     void runModalTask(Task* task);
@@ -248,13 +252,15 @@ class MainWindow : public QMainWindow {
     // these are managed by Qt's memory management model!
     InstanceView* view = nullptr;
     InstanceProxyModel* proxymodel = nullptr;
-    QToolButton* newsLabel = nullptr;
-    QLabel* m_statusLeft = nullptr;
-    QLabel* m_statusCenter = nullptr;
+    WindowFrame* m_frame = nullptr;
+    Panel* m_mainPanel = nullptr;
+    Panel* m_sidePanel = nullptr;
+    AccountButton* m_accountButton = nullptr;
+    ModernButton* m_newsButton = nullptr;
+    ModernButton* m_moreButton = nullptr;
+    QList<ModernButton*> m_captionedButtons;
+    QLabel* m_infoLabel = nullptr;
     QToolButton* m_changeIconButton = nullptr;
-    QAction* m_instanceToolBarTopSeparator = nullptr;
-    QAction* m_instanceInfoWidget = nullptr;
-    QAction* m_catSeparator = nullptr;
     EditableLabel* m_nameLabel = nullptr;
     QToolButton* helpMenuButton = nullptr;
     KonamiCode* secretEventFilter = nullptr;

@@ -79,6 +79,9 @@ class InstanceView : public QAbstractItemView {
 
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
+    bool isPaintingCat() const { return m_cat != nullptr; }
+    /// Free space after the last group, for controls placed over the view
+    void setBottomMargin(int margin);
 
    public slots:
     virtual void updateGeometries() override;
@@ -103,6 +106,7 @@ class InstanceView : public QAbstractItemView {
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void leaveEvent(QEvent* event) override;
 
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
@@ -120,10 +124,10 @@ class InstanceView : public QAbstractItemView {
     visibilityFunction m_fVisibility;
 
     // geometry
-    int m_leftMargin = 5;
-    int m_rightMargin = 5;
+    int m_leftMargin = 14;
+    int m_rightMargin = 14;
     int m_bottomMargin = 5;
-    int m_categoryMargin = 5;
+    int m_categoryMargin = 8;
     int m_spacing = 5;
     int m_itemWidth = 100;
     int m_currentItemsPerRow = -1;
@@ -134,6 +138,7 @@ class InstanceView : public QAbstractItemView {
     // point where the currently active mouse action started in geometry coordinates
     QPoint m_pressedPosition;
     QPersistentModelIndex m_pressedIndex;
+    QPersistentModelIndex m_hoveredIndex;
     bool m_pressedAlreadySelected;
     VisualGroup* m_pressedCategory;
     QItemSelectionModel::SelectionFlag m_ctrlDragSelectionFlag;
@@ -147,6 +152,7 @@ class InstanceView : public QAbstractItemView {
     int contentWidth() const;
 
    private: /* methods */
+    void setHoveredIndex(const QModelIndex& index);
     int itemWidth() const;
     int calculateItemsPerRow() const;
     int verticalScrollToValue(const QModelIndex& index, const QRect& rect, QListView::ScrollHint hint) const;

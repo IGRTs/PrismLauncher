@@ -59,6 +59,7 @@ InstanceView::InstanceView(QWidget* parent) : QAbstractItemView(parent)
 {
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    setMouseTracking(true);
     setAcceptDrops(true);
     setAutoScroll(true);
     setPaintCat(APPLICATION->settings()->get("TheCat").toBool());
@@ -314,6 +315,8 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
     QPoint visualPos = event->pos();
     QPoint geometryPos = event->pos() + offset();
 
+    setHoveredIndex(indexAt(visualPos));
+
     if (state() == ExpandingState || state() == CollapsingState) {
         return;
     }
@@ -351,6 +354,26 @@ void InstanceView::mouseMoveEvent(QMouseEvent* event)
             selectionModel()->setCurrentIndex(index, QItemSelectionModel::NoUpdate);
         }
     }
+}
+
+void InstanceView::setHoveredIndex(const QModelIndex& index)
+{
+    if (m_hoveredIndex != index) {
+        m_hoveredIndex = index;
+        viewport()->update();
+    }
+}
+
+void InstanceView::leaveEvent(QEvent* event)
+{
+    setHoveredIndex({});
+    QAbstractItemView::leaveEvent(event);
+}
+
+void InstanceView::setBottomMargin(int margin)
+{
+    m_bottomMargin = margin;
+    updateScrollbar();
 }
 
 void InstanceView::mouseReleaseEvent(QMouseEvent* event)
@@ -462,7 +485,8 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 
         // calculate the rect for the overlay
         painter.setRenderHint(QPainter::Antialiasing, true);
-        QFont font("sans", 20);
+        QFont font = this->font();
+        font.setPointSize(16);
         font.setBold(true);
 
         QRect bounds = viewport()->geometry();
@@ -470,9 +494,7 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         auto innerBounds = bounds;
         innerBounds.adjust(10, 10, -10, -10);
 
-        QColor background = QApplication::palette().color(QPalette::WindowText);
-        QColor foreground = QApplication::palette().color(QPalette::Base);
-        foreground.setAlpha(190);
+        const QColor foreground = palette().color(QPalette::Disabled, QPalette::WindowText);
         painter.setFont(font);
         auto fontMetrics = painter.fontMetrics();
         auto textRect = fontMetrics.boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
@@ -485,10 +507,6 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
         if (!event->rect().intersects(wrapRect)) {
             return;
         }
-
-        painter.setBrush(QBrush(background));
-        painter.setPen(foreground);
-        painter.drawRoundedRect(wrapRect, 5.0, 5.0);
 
         painter.setPen(foreground);
         painter.setFont(font);
@@ -527,6 +545,7 @@ void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
             option.state &= ~QStyle::State_Selected;
         }
         option.state |= (index == currentIndex()) ? QStyle::State_HasFocus : QStyle::State_None;
+        option.state.setFlag(QStyle::State_MouseOver, index == m_hoveredIndex);
         if (!(flags & Qt::ItemIsEnabled)) {
             option.state &= ~QStyle::State_Enabled;
         }
@@ -711,7 +730,7 @@ QRect InstanceView::geometryRect(const QModelIndex& index) const
 
     QRect out;
     out.setTop(cat->verticalPosition() + cat->headerHeight() + 5 + cat->rowTopOf(index));
-    out.setLeft(m_spacing + x * (itemWidth() + m_spacing));
+    out.setLeft(m_leftMargin + x * (itemWidth() + m_spacing));
     out.setSize(itemDelegate()->sizeHint(option, index));
     m_geometryCache.insert(row, new QRect(out));
     return out;

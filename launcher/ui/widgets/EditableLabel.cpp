@@ -58,6 +58,12 @@ void EditableLabel::setText(const QString& text)
     autoResize(m_edit);
 }
 
+void EditableLabel::setTextFont(const QFont& font)
+{
+    m_edit->setFont(font);
+    autoResize(m_edit);
+}
+
 void EditableLabel::updatePalette()
 {
     QPalette transparentPalette = palette();
