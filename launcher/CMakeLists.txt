@@ -1240,7 +1240,12 @@ endif()
 ####### Targets ########
 
 # Add executable
-add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
+# Visual Studio Hot Reload silently ignores changes made to static libraries
+set(LAUNCHER_LOGIC_TYPE STATIC)
+if(Launcher_HOT_RELOAD)
+    set(LAUNCHER_LOGIC_TYPE OBJECT)
+endif()
+add_library(Launcher_logic ${LAUNCHER_LOGIC_TYPE} ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 

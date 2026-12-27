@@ -228,6 +228,12 @@ set(Launcher_QT_VERSION_MAJOR "6" CACHE STRING "Major Qt version to build agains
 
 option(Launcher_USE_PCH "Use precompiled headers where possible" ON)
 
+option(Launcher_HOT_RELOAD "Make MSVC Debug builds usable with Visual Studio Hot Reload" OFF)
+if(Launcher_HOT_RELOAD AND MSVC)
+    # Hot Reload needs /ZI, which also turns off optimizations it can not patch
+    set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug>:EditAndContinue>$<$<CONFIG:RelWithDebInfo>:Embedded>")
+endif()
+
 option(Launcher_WARNING_AS_ERROR "Treat compiler/linker warnings as errors (-Werror)")
 
 if(Launcher_WARNING_AS_ERROR)
