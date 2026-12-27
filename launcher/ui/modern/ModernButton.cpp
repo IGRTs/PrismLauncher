@@ -115,6 +115,13 @@ void ModernButton::setHoverColor(const QColor& color)
     update();
 }
 
+void ModernButton::setLabel(const QString& label, const QColor& color)
+{
+    m_label = label;
+    m_labelColor = color;
+    update();
+}
+
 void ModernButton::setCaption(const QString& caption)
 {
     m_caption = caption;
@@ -242,7 +249,21 @@ void ModernButton::paintEvent([[maybe_unused]] QPaintEvent* event)
         const QRectF arrowRect(glyphRect.right() + arrowGap, tile.center().y() - arrowSize / 2.0, arrowSize, arrowSize);
         painter.drawPixmap(arrowRect.topLeft(), Glyphs::pixmap("chevron", arrowSize, m_glyphColor, devicePixelRatioF()));
     }
-    if (m_glyph.isEmpty()) {
+    if (!m_label.isEmpty()) {
+        QFont labelFont = font();
+        labelFont.setWeight(QFont::DemiBold);
+        painter.setFont(labelFont);
+        painter.setPen(m_labelColor);
+        const int gap = m_glyph.isEmpty() ? 0 : m_glyphSize + 7;
+        const QString label = painter.fontMetrics().elidedText(m_label, Qt::ElideRight, m_tileSize.width() - gap - 16);
+        const int labelWidth = painter.fontMetrics().horizontalAdvance(label);
+        const qreal left = tile.center().x() - (gap + labelWidth) / 2.0;
+        glyphRect.moveLeft(left);
+        painter.drawText(QRectF(left + gap, tile.top(), labelWidth + 2, tile.height()), Qt::AlignLeft | Qt::AlignVCenter, label);
+    }
+    if (m_glyph.isEmpty() && !m_label.isEmpty()) {
+        // only text
+    } else if (m_glyph.isEmpty()) {
         icon().paint(&painter, glyphRect.toRect());
     } else {
         painter.drawPixmap(glyphRect.topLeft(), Glyphs::pixmap(m_glyph, m_glyphSize, m_glyphColor, devicePixelRatioF()));

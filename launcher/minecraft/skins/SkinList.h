@@ -21,6 +21,7 @@
 #include <QAbstractListModel>
 #include <QDir>
 #include <QFileSystemWatcher>
+#include <QTimer>
 
 #include "QObjectPtr.h"
 #include "SkinModel.h"
@@ -66,13 +67,20 @@ class SkinList : public QAbstractListModel {
     // hide assign op
     SkinList& operator=(const SkinList&) = delete;
 
+   public slots:
+    /// Reads the folder again
+    bool update();
+
    protected slots:
     void directoryChanged(const QString& path);
     void fileChanged(const QString& path);
-    bool update();
 
    private:
+    void watchFiles(const QStringList& paths);
+
     shared_qobject_ptr<QFileSystemWatcher> m_watcher;
+    // waits until a file that is being written stops changing
+    QTimer m_fileTimer;
     bool m_isWatching;
     QList<SkinModel> m_skinList;
     QDir m_dir;

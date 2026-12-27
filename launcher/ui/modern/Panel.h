@@ -9,15 +9,18 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
 #include <QWidget>
 
-/// Region of the main window with a single, possibly translucent, background color.
+/// Region of a window with its own, possibly translucent, background.
 class Panel : public QWidget {
     Q_OBJECT
    public:
     explicit Panel(QWidget* parent = nullptr) : QWidget(parent) {}
 
     void setColor(const QColor& color);
+    /// Solid beside the contents, which are at this edge, and fading into the window backdrop at the other ones
+    void setFade(Qt::Edge solidEdge);
 
    signals:
     void resized();
@@ -28,4 +31,6 @@ class Panel : public QWidget {
 
    private:
     QColor m_color;
+    Qt::Edges m_solidEdge;
+    QImage m_fade;
 };

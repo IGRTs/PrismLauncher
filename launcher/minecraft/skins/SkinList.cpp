@@ -25,6 +25,20 @@
 #include "Json.h"
 #include "minecraft/skins/SkinModel.h"
 
+namespace {
+bool isPng(const QFileInfo& file)
+{
+    return file.suffix().compare("png", Qt::CaseInsensitive) == 0;
+}
+
+/// Most of the skins with thin arms leave this part of the texture empty
+bool hasSlimArms(const QString& path)
+{
+    const QImage texture(path);
+    return texture.width() == 64 && texture.height() == 64 && qAlpha(texture.pixel(54, 20)) == 0 && qAlpha(texture.pixel(55, 31)) == 0;
+}
+}  // namespace
+
 SkinList::SkinList(QObject* parent, QString path, MinecraftAccountPtr acct) : QAbstractListModel(parent), m_acct(acct)
 {
     FS::ensureFolderPathExists(m_dir.absolutePath());
@@ -34,6 +48,9 @@ SkinList::SkinList(QObject* parent, QString path, MinecraftAccountPtr acct) : QA
     m_isWatching = false;
     connect(m_watcher.get(), &QFileSystemWatcher::directoryChanged, this, &SkinList::directoryChanged);
     connect(m_watcher.get(), &QFileSystemWatcher::fileChanged, this, &SkinList::fileChanged);
+    m_fileTimer.setSingleShot(true);
+    m_fileTimer.setInterval(300);
+    connect(&m_fileTimer, &QTimer::timeout, this, &SkinList::update);
     directoryChanged(path);
 }
 
@@ -119,10 +136,12 @@ bool SkinList::update()
     }
 
     auto folderContents = m_dir.entryInfoList();
+    QStringList files;
     // if there are any untracked files...
     for (QFileInfo entry : folderContents) {
-        if (!entry.isFile() || entry.suffix() != "png")
+        if (!entry.isFile() || !isPng(entry))
             continue;
+        files << entry.absoluteFilePath();
 
         SkinModel w(entry.absoluteFilePath());
         if (w.isValid()) {
@@ -134,11 +153,17 @@ bool SkinList::update()
                 }
             }
             if (add) {
+                if (hasSlimArms(w.getPath())) {
+                    w.setModel(SkinModel::SLIM);
+                }
                 newSkins.append(w);
                 needsSave = true;
             }
         }
     }
+    // including the ones that are not valid, as they may be incomplete
+    watchFiles(files);
+
     std::sort(newSkins.begin(), newSkins.end(),
               [](const SkinModel& a, const SkinModel& b) { return a.getPath().localeAwareCompare(b.getPath()) < 0; });
     beginResetModel();
@@ -147,6 +172,29 @@ bool SkinList::update()
     if (needsSave)
         save();
     return true;
+}
+
+void SkinList::watchFiles(const QStringList& paths)
+{
+    const QStringList watched = m_watcher->files();
+    QStringList removed;
+    for (const auto& path : watched) {
+        if (!paths.contains(path)) {
+            removed << path;
+        }
+    }
+    QStringList added;
+    for (const auto& path : paths) {
+        if (!watched.contains(path)) {
+            added << path;
+        }
+    }
+    if (!removed.isEmpty()) {
+        m_watcher->removePaths(removed);
+    }
+    if (!added.isEmpty()) {
+        m_watcher->addPaths(added);
+    }
 }
 
 void SkinList::directoryChanged(const QString& path)
@@ -168,17 +216,7 @@ void SkinList::directoryChanged(const QString& path)
 void SkinList::fileChanged(const QString& path)
 {
     qDebug() << "Checking" << path;
-    QFileInfo checkfile(path);
-    if (!checkfile.exists())
-        return;
-
-    for (int i = 0; i < m_skinList.count(); i++) {
-        if (m_skinList[i].getPath() == checkfile.absoluteFilePath()) {
-            m_skinList[i].refresh();
-            dataChanged(index(i), index(i));
-            break;
-        }
-    }
+    m_fileTimer.start();
 }
 
 QStringList SkinList::mimeTypes() const
@@ -300,7 +338,7 @@ QString SkinList::installSkin(const QString& file, const QString& name)
         return tr("Not a file.");
     if (!fileinfo.isReadable())
         return tr("File is not readable.");
-    if (fileinfo.suffix() != "png" || !SkinModel(fileinfo.absoluteFilePath()).isValid())
+    if (!isPng(fileinfo) || !SkinModel(fileinfo.absoluteFilePath()).isValid())
         return tr("Skin images must be 64x64 or 64x32 pixel PNG files.");
 
     QString target = getUniqueFile(m_dir.absolutePath(), name.isEmpty() ? fileinfo.fileName() : name);

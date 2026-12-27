@@ -17,7 +17,7 @@
  */
 
 #include "SkinManageDialog.h"
-#include "net/RPCSink.h"
+#include "ui/dialogs/skins/SkinActions.h"
 #include "ui/dialogs/skins/draw/SkinOpenGLWindow.h"
 #include "ui_SkinManageDialog.h"
 
@@ -38,7 +38,6 @@
 #include "QObjectPtr.h"
 #include "settings/SettingsObject.h"
 
-#include "minecraft/auth/Parsers.h"
 #include "minecraft/skins/SkinList.h"
 #include "minecraft/skins/SkinModel.h"
 #include "minecraft/skins/SkinRequests.h"
@@ -47,7 +46,6 @@
 #include "net/Request.h"
 #include "tasks/Task.h"
 
-#include "Json.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
 
@@ -279,36 +277,16 @@ void SkinManageDialog::on_steveBtn_toggled(bool checked)
 
 void SkinManageDialog::accept()
 {
-    auto* skin = m_list.skin(m_selectedSkinKey);
-    if (!skin) {
+    const QString key = m_selectedSkinKey;
+    auto* skin = m_list.skin(key);
+    if (!skin || !SkinActions::upload(this, m_acct, skin->getPath(), skin->getModelString(), skin->getCapeId())) {
         reject();
         return;
     }
-    auto path = skin->getPath();
-
-    ProgressDialog prog(this);
-    NetJob::Ptr skinUpload{ new NetJob(tr("Change skin"), APPLICATION->network(), 1) };
-
-    if (!QFile::exists(path)) {
-        CustomMessageBox::selectable(this, tr("Skin Upload"), tr("Skin file does not exist!"), QMessageBox::Warning)->exec();
-        reject();
-        return;
+    // the list may have been reloaded meanwhile
+    if (skin = m_list.skin(key); skin) {
+        skin->setURL(m_acct->accountData()->minecraftProfile.skin.url);
     }
-
-    skinUpload->addNetAction(makeSkinUploadRequest(m_acct->accessToken(), skin->getPath(), skin->getModelString()));
-
-    auto selectedCape = skin->getCapeId();
-    if (selectedCape != m_acct->accountData()->minecraftProfile.currentCape) {
-        skinUpload->addNetAction(makeCapeChangeRequest(m_acct->accessToken(), selectedCape));
-    }
-
-    skinUpload->addTask(m_acct->refresh().staticCast<Task>());
-    if (prog.execWithTask(skinUpload.get()) != QDialog::Accepted) {
-        CustomMessageBox::selectable(this, tr("Skin Upload"), tr("Failed to upload skin!"), QMessageBox::Warning)->exec();
-        reject();
-        return;
-    }
-    skin->setURL(m_acct->accountData()->minecraftProfile.skin.url);
     QDialog::accept();
 }
 
@@ -394,106 +372,16 @@ void SkinManageDialog::on_action_Delete_Skin_triggered(bool /*unused*/)
 
 void SkinManageDialog::on_urlBtn_clicked()
 {
-    auto url = QUrl(m_ui->urlLine->text());
-    if (!url.isValid()) {
-        CustomMessageBox::selectable(this, tr("Invalid url"), tr("Invalid url"), QMessageBox::Critical)->show();
-        return;
-    }
-
-    NetJob::Ptr job{ new NetJob(tr("Download skin"), APPLICATION->network()) };
-    job->setAskRetry(false);
-
-    auto path = FS::PathCombine(m_list.getDir(), url.fileName());
-    job->addNetAction(Net::Request::makeFile(url, path));
-    ProgressDialog dlg(this);
-    dlg.execWithTask(job.get());
-    SkinModel s(path);
-    if (!s.isValid()) {
-        CustomMessageBox::selectable(this, tr("URL is not a valid skin"),
-                                     QFileInfo::exists(path) ? tr("Skin images must be 64x64 or 64x32 pixel PNG files.")
-                                                             : tr("Unable to download the skin: '%1'.").arg(m_ui->urlLine->text()),
-                                     QMessageBox::Critical)
-            ->show();
-        QFile::remove(path);
-        return;
-    }
-    m_ui->urlLine->setText("");
-    if (QFileInfo(path).suffix().isEmpty()) {
-        QFile::rename(path, path + ".png");
+    if (!SkinActions::addFromUrl(this, m_list, m_ui->urlLine->text()).isEmpty()) {
+        m_ui->urlLine->setText("");
     }
 }
 
 void SkinManageDialog::on_userBtn_clicked()
 {
-    auto user = m_ui->urlLine->text();
-    if (user.isEmpty()) {
-        return;
+    if (!SkinActions::addFromPlayer(this, m_list, m_acct, m_ui->urlLine->text()).isEmpty()) {
+        m_ui->urlLine->setText("");
     }
-    MinecraftProfile mcProfile;
-    auto path = FS::PathCombine(m_list.getDir(), user + ".png");
-
-    NetJob::Ptr job{ new NetJob(tr("Download user skin"), APPLICATION->network(), 1) };
-    job->setAskRetry(false);
-
-    auto downloadSkin = Net::Request::makeFile(QUrl(), path);
-    // use a valid url to trick the make to actually create the task
-    // the actual url will be set in the getUUID parse function
-    auto [getProfile, a] = Net::RPC::make<bool>({ { .url = { "https://sessionserver.mojang.com/session/minecraft/profile/" } },
-                                                  [downloadSkin, &mcProfile](const auto& v) -> Result<bool> {
-                                                      TRY(Parsers::parseMinecraftProfileMojang(v, mcProfile))
-                                                      downloadSkin->setUrl(mcProfile.skin.url);
-                                                      return {};
-                                                  } });
-    auto [getUUID, b] = Net::RPC::make<bool>({ { .url = "https://api.minecraftservices.com/minecraft/profile/lookup/name/" + user },
-                                               [&getProfile](const auto& v) -> Result<bool> {
-                                                   TRY_INTO(auto root, Json::requireObject(v, "Minecraft profile lookup"))
-                                                   auto id = root["id"].toString();
-                                                   if (id.isEmpty()) {
-                                                       return std::unexpected(tr("user id is empty"));
-                                                   }
-                                                   getProfile->setUrl("https://sessionserver.mojang.com/session/minecraft/profile/" + id);
-                                                   return {};
-                                               } });
-
-    QString failReason;
-
-    connect(getUUID.get(), &Task::failed, this, [&failReason](const QString& reason) {
-        qCritical() << "Couldn't get user UUID:" << reason;
-        failReason = tr("failed to get user UUID");
-    });
-    connect(getProfile.get(), &Task::failed, this, [&failReason](const QString& reason) {
-        qCritical() << "Couldn't get user profile:" << reason;
-        failReason = tr("failed to get user profile");
-    });
-    connect(downloadSkin.get(), &Task::failed, this, [&failReason](const QString& reason) {
-        qCritical() << "Couldn't download skin:" << reason;
-        failReason = tr("failed to download skin");
-    });
-
-    job->addNetAction(getUUID);
-    job->addNetAction(getProfile);
-    job->addNetAction(downloadSkin);
-    ProgressDialog dlg(this);
-    dlg.execWithTask(job.get());
-
-    SkinModel s(path);
-    if (!s.isValid()) {
-        if (failReason.isEmpty()) {
-            failReason = tr("the skin is invalid");
-        }
-        CustomMessageBox::selectable(this, tr("Username not found"),
-                                     tr("Unable to find the skin for '%1'\n because: %2.").arg(user, failReason), QMessageBox::Critical)
-            ->show();
-        QFile::remove(path);
-        return;
-    }
-    m_ui->urlLine->setText("");
-    s.setModel(mcProfile.skin.variant.toUpper() == "SLIM" ? SkinModel::SLIM : SkinModel::CLASSIC);
-    s.setURL(mcProfile.skin.url);
-    if (m_capes.contains(mcProfile.currentCape)) {
-        s.setCapeId(mcProfile.currentCape);
-    }
-    m_list.updateSkin(&s);
 }
 
 void SkinManageDialog::resizeEvent(QResizeEvent* event)

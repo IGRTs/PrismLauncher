@@ -46,7 +46,6 @@
 
 #include "minecraft/auth/MinecraftAccount.h"
 
-class AccountButton;
 class EditableLabel;
 class LaunchController;
 class NewsChecker;
@@ -61,6 +60,7 @@ class InstanceView;
 class KonamiCode;
 class ModernButton;
 class Panel;
+class SkinPanel;
 class WindowFrame;
 class InstanceTask;
 
@@ -231,7 +231,7 @@ class MainWindow : public QMainWindow {
     void createInterface();
     QWidget* createHeader();
     void createSidePanel();
-    void placeAccountButton();
+    void addAccount();
     void updateInfoLabel();
 
     void addInstance(const QString& url = QString(), const QMap<QString, QString>& extra_info = {});
@@ -254,7 +254,8 @@ class MainWindow : public QMainWindow {
     WindowFrame* m_frame = nullptr;
     Panel* m_mainPanel = nullptr;
     Panel* m_sidePanel = nullptr;
-    AccountButton* m_accountButton = nullptr;
+    SkinPanel* m_skinPanel = nullptr;
+    QAction* m_addAccountAction = nullptr;
     ModernButton* m_newsButton = nullptr;
     ModernButton* m_moreButton = nullptr;
     QList<ModernButton*> m_captionedButtons;

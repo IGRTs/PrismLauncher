@@ -168,6 +168,8 @@ struct TranslationsModel::Private {
     QString m_selectedLanguage = g_defaultLangCode;
     std::unique_ptr<QTranslator> m_qtTranslator;
     std::unique_ptr<QTranslator> m_appTranslator;
+    // texts that only exist in this fork, which the downloaded translations do not have
+    std::unique_ptr<QTranslator> m_forkTranslator;
 
     Net::Request* m_indexTask = nullptr;
     QString m_downloadingTranslation;
@@ -463,6 +465,10 @@ bool TranslationsModel::selectLanguage(QString key) const
         QCoreApplication::removeTranslator(d->m_appTranslator.get());
         d->m_appTranslator.reset();
     }
+    if (d->m_forkTranslator) {
+        QCoreApplication::removeTranslator(d->m_forkTranslator.get());
+        d->m_forkTranslator.reset();
+    }
     if (d->m_qtTranslator) {
         QCoreApplication::removeTranslator(d->m_qtTranslator.get());
         d->m_qtTranslator.reset();
@@ -527,6 +533,10 @@ bool TranslationsModel::selectLanguage(QString key) const
         }
     } else {
         d->m_appTranslator.reset();
+    }
+    d->m_forkTranslator = std::make_unique<QTranslator>();
+    if (!d->m_forkTranslator->load("fork_" + langCode, ":/modern") || !QCoreApplication::installTranslator(d->m_forkTranslator.get())) {
+        d->m_forkTranslator.reset();
     }
     d->m_selectedLanguage = langCode;
     return successful;

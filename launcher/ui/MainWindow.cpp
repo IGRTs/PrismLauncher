@@ -102,6 +102,7 @@
 #include "ui/dialogs/ExportPackDialog.h"
 #include "ui/dialogs/IconPickerDialog.h"
 #include "ui/dialogs/ImportResourceDialog.h"
+#include "ui/dialogs/MSALoginDialog.h"
 #include "ui/dialogs/NewInstanceDialog.h"
 #include "ui/dialogs/NewsDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -109,13 +110,14 @@
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
-#include "ui/themes/ITheme.h"
-#include "ui/themes/ThemeManager.h"
 #include "ui/modern/AccountButton.h"
 #include "ui/modern/ModernButton.h"
 #include "ui/modern/ModernStyle.h"
 #include "ui/modern/Panel.h"
+#include "ui/modern/SkinPanel.h"
 #include "ui/modern/WindowFrame.h"
+#include "ui/themes/ITheme.h"
+#include "ui/themes/ThemeManager.h"
 #include "ui/widgets/EditableLabel.h"
 
 #include "minecraft/PackProfile.h"
@@ -251,9 +253,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(view, &InstanceView::groupStateChanged, APPLICATION->instances(), &InstanceList::on_GroupStateChanged);
         // the panel behind shows through
         view->viewport()->setAutoFillBackground(false);
-        view->setBottomMargin(m_accountButton->sizeHint().height() + 28);
         m_mainPanel->layout()->addWidget(view);
-        m_accountButton->raise();
     }
     // The cat background
     {
@@ -337,7 +337,7 @@ void MainWindow::createInterface()
     statusBar()->hide();
 
     m_frame = new WindowFrame(this);
-    setMinimumSize(730, 610);
+    setMinimumSize(ModernStyle::SkinPanelWidth + 730, 610);
 
     // everything here is drawn over a dark backdrop, whatever the theme is
     QPalette palette = QApplication::palette();
@@ -348,12 +348,20 @@ void MainWindow::createInterface()
     palette.setColor(QPalette::HighlightedText, Qt::black);
     ui->centralWidget->setPalette(palette);
 
+    m_skinPanel = new SkinPanel(ui->centralWidget);
     m_mainPanel = new Panel(ui->centralWidget);
-    m_mainPanel->setColor(m_frame->isCustom() ? ModernStyle::black(ModernStyle::ShadeMain) : ModernStyle::SolidMain);
+    m_mainPanel->setColor(ModernStyle::SolidMain);
     m_sidePanel = new Panel(ui->centralWidget);
-    m_sidePanel->setColor(m_frame->isCustom() ? ModernStyle::black(ModernStyle::ShadeSide) : ModernStyle::SolidSide);
+    if (m_frame->isCustom()) {
+        m_skinPanel->setFade(Qt::RightEdge);
+        m_sidePanel->setFade(Qt::LeftEdge);
+    } else {
+        m_skinPanel->setColor(ModernStyle::SolidSide);
+        m_sidePanel->setColor(ModernStyle::SolidSide);
+    }
     m_sidePanel->setFixedWidth(ModernStyle::SidePanelWidth);
     WindowFrame::setDragArea(m_sidePanel);
+    ui->horizontalLayout->addWidget(m_skinPanel);
     ui->horizontalLayout->addWidget(m_mainPanel, 1);
     ui->horizontalLayout->addWidget(m_sidePanel);
 
@@ -364,10 +372,10 @@ void MainWindow::createInterface()
 
     createSidePanel();
 
-    m_accountButton = new AccountButton(m_mainPanel);
-    m_accountButton->setDefaultAction(ui->actionAccountsButton);
-    m_accountButton->setPopupMode(QToolButton::InstantPopup);
-    connect(m_mainPanel, &Panel::resized, this, &MainWindow::placeAccountButton);
+    m_addAccountAction = new QAction(this);
+    m_addAccountAction->setProperty("glyph", "plus");
+    connect(m_addAccountAction, &QAction::triggered, this, &MainWindow::addAccount);
+    ui->actionManageAccounts->setProperty("glyph", "sliders");
 }
 
 QWidget* MainWindow::createHeader()
@@ -569,10 +577,15 @@ void MainWindow::createSidePanel()
     m_infoLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
 }
 
-void MainWindow::placeAccountButton()
+void MainWindow::addAccount()
 {
-    m_accountButton->move(18, m_mainPanel->height() - m_accountButton->height() - 16);
-    m_accountButton->raise();
+    auto* accounts = APPLICATION->accounts();
+    if (auto account = MSALoginDialog::newAccount(this); account) {
+        accounts->addAccount(account);
+        if (accounts->count() == 1) {
+            accounts->setDefaultAccount(account);
+        }
+    }
 }
 
 void MainWindow::updateInfoLabel()
@@ -643,6 +656,7 @@ void MainWindow::retranslateUi()
     }
     ui->retranslateUi(this);
     updateInfoLabel();
+    m_addAccountAction->setText(tr("Add account"));
     for (auto* button : m_captionedButtons) {
         // "&Edit..." -> "Edit"
         QString caption = button->defaultAction()->text();
@@ -887,6 +901,10 @@ void MainWindow::repopulateAccountsMenu()
     ui->accountsMenu->addAction(ui->actionManageAccounts);
 
     accountsButtonMenu->addActions(ui->accountsMenu->actions());
+
+    QList<QAction*> accountActions = accountsGroup->actions();
+    accountActions.removeOne(ui->actionNoDefaultAccount);
+    m_skinPanel->accountButton()->setActions(accountActions, { m_addAccountAction, ui->actionManageAccounts });
 }
 
 void MainWindow::updatesAllowedChanged(bool allowed)
@@ -929,10 +947,9 @@ void MainWindow::defaultAccountChanged()
     if (account && account->profileName() != "") {
         auto profileLabel = profileInUseFilter(account->displayName(), account->isInUse());
         ui->actionAccountsButton->setText(profileLabel);
-        const auto& skin = account->accountData()->minecraftProfile.skin;
-        m_accountButton->setAccount(profileLabel, skin.data, skin.variant.compare("slim", Qt::CaseInsensitive) == 0);
-        placeAccountButton();
         auto face = account->getFace();
+        m_skinPanel->accountButton()->setAccount(profileLabel, face);
+        m_skinPanel->setAccount(account);
         if (face.isNull()) {
             ui->actionAccountsButton->setIcon(QIcon::fromTheme("noaccount"));
         } else {
@@ -944,8 +961,8 @@ void MainWindow::defaultAccountChanged()
     // Set the icon to the "no account" icon.
     ui->actionAccountsButton->setIcon(QIcon::fromTheme("noaccount"));
     ui->actionAccountsButton->setText(tr("Accounts"));
-    m_accountButton->setAccount(tr("Accounts"), {}, false);
-    placeAccountButton();
+    m_skinPanel->accountButton()->setAccount(tr("Accounts"), {});
+    m_skinPanel->setAccount(nullptr);
 }
 
 bool MainWindow::eventFilter(QObject* obj, QEvent* ev)
@@ -1610,8 +1627,13 @@ void MainWindow::on_actionManageSkins_triggered()
     auto account = APPLICATION->accounts()->defaultAccount();
 
     if (account && (account->accountType() == AccountType::MSA) && !account->isActive()) {
-        SkinManageDialog dialog(this, account);
-        dialog.exec();
+        // both keep the list of skins, and would overwrite the changes of each other
+        m_skinPanel->suspend();
+        {
+            SkinManageDialog dialog(this, account);
+            dialog.exec();
+        }
+        m_skinPanel->resume();
     }
 }
 

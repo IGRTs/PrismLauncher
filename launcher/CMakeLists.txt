@@ -1086,6 +1086,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/UntrustedModsDialog.cpp
     ui/dialogs/UntrustedModsDialog.h
 
+    ui/dialogs/skins/SkinActions.cpp
+    ui/dialogs/skins/SkinActions.h
     ui/dialogs/skins/SkinManageDialog.cpp
     ui/dialogs/skins/SkinManageDialog.h
 
@@ -1155,6 +1157,10 @@ SET(LAUNCHER_SOURCES
     ui/modern/ModernStyle.h
     ui/modern/Panel.cpp
     ui/modern/Panel.h
+    ui/modern/SkinPanel.cpp
+    ui/modern/SkinPanel.h
+    ui/modern/SkinRender.cpp
+    ui/modern/SkinRender.h
     ui/modern/WindowFrame.cpp
     ui/modern/WindowFrame.h
 

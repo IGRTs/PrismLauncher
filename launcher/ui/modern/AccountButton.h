@@ -8,17 +8,23 @@
  */
 #pragma once
 
+#include <QList>
 #include <QPixmap>
+#include <QPointer>
 #include <QToolButton>
 
-/// The active account: the front of its skin standing on a tile, with the name below. Opens the accounts menu.
+class QAction;
+
+/// The active account. Expands upwards to show the other ones and their actions.
 class AccountButton : public QToolButton {
     Q_OBJECT
    public:
     explicit AccountButton(QWidget* parent = nullptr);
 
-    /// @param skinTexture PNG data of the Minecraft skin; may be empty
-    void setAccount(const QString& name, const QByteArray& skinTexture, bool slimArms);
+    /// @param face may be null
+    void setAccount(const QString& name, const QPixmap& face);
+    /// What is shown when expanded. The actions of the accounts are checkable.
+    void setActions(const QList<QAction*>& accounts, const QList<QAction*>& others);
 
     QSize sizeHint() const override;
 
@@ -26,7 +32,9 @@ class AccountButton : public QToolButton {
     void paintEvent(QPaintEvent* event) override;
 
    private:
-    QFont nameFont() const;
+    void expand();
 
-    QPixmap m_bust;
+    QPixmap m_face;
+    QList<QPointer<QAction>> m_accounts;
+    QList<QPointer<QAction>> m_others;
 };

@@ -37,6 +37,8 @@ class ModernButton : public QToolButton {
     /// Nothing is painted behind the glyph until the mouse is over it
     void setFlat(bool flat);
     void setHoverColor(const QColor& color);
+    /// Text inside of the tile, after the glyph
+    void setLabel(const QString& label, const QColor& color);
     /// Text below the tile
     void setCaption(const QString& caption);
     void setShowsMenuArrow(bool shows);
@@ -59,6 +61,8 @@ class ModernButton : public QToolButton {
 
     QString m_glyph;
     QString m_caption;
+    QString m_label;
+    QColor m_labelColor;
     QColor m_glyphColor;
     QColor m_fillColor;
     QColor m_hoverColor;

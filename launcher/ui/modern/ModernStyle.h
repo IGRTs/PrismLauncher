@@ -42,17 +42,24 @@ constexpr int PressOutMs = 220;
 
 constexpr int HeaderHeight = 56;
 constexpr int SidePanelWidth = 284;
+constexpr int SkinPanelWidth = 232;
 constexpr int PageListWidth = 250;
 
 inline const QColor Accent{ 150, 219, 89 };
 inline const QColor OnAccent{ 24, 48, 8 };
 inline const QColor Danger{ 242, 112, 112 };
+// something that is not in effect yet
+inline const QColor Pending{ 240, 180, 90 };
 
-// layers painted over the blurred backdrop; the content is darker than the side panel
+// layer painted over the blurred backdrop, which is only seen through the side panels
 constexpr qreal ShadeSide = 0.32;
-constexpr qreal ShadeMain = 0.46;
+// in the main window the side panels go from this layer, at the edges, to a solid center
+constexpr qreal ShadeEdge = 0.24;
+inline const QColor SolidCenter{ 28, 28, 28 };
 
-// used where the backdrop is not available
+// the contents, and the side panels where the backdrop is not available
 inline const QColor SolidMain{ 32, 32, 32 };
 inline const QColor SolidSide{ 25, 25, 25 };
+// what opens over the contents
+inline const QColor SolidPopup{ 43, 43, 43 };
 }  // namespace ModernStyle
