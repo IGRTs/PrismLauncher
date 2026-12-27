@@ -102,7 +102,9 @@ void ModernTheme::apply(bool initial)
     APPLICATION->setStyleSheet(QString());
     QApplication::setStyle(new ModernProxyStyle(QStyleFactory::create(qtTheme())));
     QApplication::setPalette(colorScheme());
-    APPLICATION->setStyleSheet(appStyleSheet());
+    // installs the fonts of the system for some types of widgets, which are only removed by the font set below
+    const QString styleSheet = appStyleSheet();
+    APPLICATION->setStyleSheet(styleSheet);
 
     // Geist, with a medium style of weight 450
     // the other ones are for characters that it does not have
@@ -120,6 +122,11 @@ void ModernTheme::apply(bool initial)
     font.setStyleStrategy(QFont::PreferAntialias);
     font.setFamilies({ "Geist Launcher", "Geist", "Figtree", "SF Pro Display", "Segoe UI Variable", "Segoe UI", font.family() });
     QApplication::setFont(font);
+
+    if (!initial) {
+        // the widgets that already exist got their fonts back when the style sheet was replaced; update them
+        APPLICATION->setStyleSheet(styleSheet);
+    }
 }
 
 QString ModernTheme::id()
@@ -148,7 +155,18 @@ QString ModernTheme::appStyleSheet()
     if (!file.open(QFile::ReadOnly)) {
         return {};
     }
-    return QString::fromUtf8(file.readAll());
+    const auto channels = [](const QColor& color) { return QString("%1, %2, %3").arg(color.red()).arg(color.green()).arg(color.blue()); };
+    const QColor accent = ModernStyle::accent();
+    const bool dark = ModernStyle::isAccentDark();
+    QString sheet = QString::fromUtf8(file.readAll());
+    sheet.replace("@accentHover@", accent.lighter(108).name());
+    sheet.replace("@accentChannels@", channels(accent));
+    sheet.replace("@accentLineChannels@", channels(ModernStyle::accentLine()));
+    sheet.replace("@accent@", accent.name());
+    sheet.replace("@onAccent@", ModernStyle::onAccent().name());
+    // for the names of the images that are drawn over the accent color
+    sheet.replace("@onAccentImage@", dark ? "-white" : "");
+    return sheet;
 }
 
 QPalette ModernTheme::colorScheme()
@@ -164,9 +182,9 @@ QPalette ModernTheme::colorScheme()
     palette.setColor(QPalette::Button, QColor(46, 46, 46));
     palette.setColor(QPalette::ButtonText, Qt::white);
     palette.setColor(QPalette::BrightText, Qt::red);
-    palette.setColor(QPalette::Link, ModernStyle::Accent);
-    palette.setColor(QPalette::Highlight, ModernStyle::Accent);
-    palette.setColor(QPalette::HighlightedText, Qt::black);
+    palette.setColor(QPalette::Link, ModernStyle::accentLine());
+    palette.setColor(QPalette::Highlight, ModernStyle::accent());
+    palette.setColor(QPalette::HighlightedText, ModernStyle::isAccentDark() ? Qt::white : Qt::black);
     palette.setColor(QPalette::PlaceholderText, Qt::darkGray);
     return fadeInactive(palette, fadeAmount(), fadeColor());
 }

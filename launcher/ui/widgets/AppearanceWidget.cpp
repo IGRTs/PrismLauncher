@@ -39,9 +39,15 @@
 
 #include <DesktopServices.h>
 #include <QGraphicsOpacityEffect>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPainter>
+#include <QPushButton>
 #include "BuildConfig.h"
+#include "ui/modern/ModernStyle.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
+#include "ui/widgets/ColorPopup.h"
 
 #include <Application.h>
 #include "settings/SettingsObject.h"
@@ -65,6 +71,7 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_ui->consolePreview->hide();
         m_ui->catPreview->hide();
     } else {
+        createAccentRow();
         loadSettings();
 
         updateConsolePreview();
@@ -136,6 +143,118 @@ void AppearanceWidget::loadSettings()
 void AppearanceWidget::retranslateUi()
 {
     m_ui->retranslateUi(this);
+    if (m_accentButton != nullptr) {
+        retranslateAccent();
+    }
+}
+
+void AppearanceWidget::createAccentRow()
+{
+    m_accentLabel = new QLabel(this);
+    m_accentButton = new QPushButton(this);
+    // looks like the fields above
+    m_accentButton->setObjectName("accentButton");
+    // with some space after the circle
+    m_accentButton->setIconSize({ 20, 16 });
+    m_accentLabel->setBuddy(m_accentButton);
+    m_accentDefaultButton = new QPushButton(this);
+    // otherwise they would look like the main button of the dialog while they have the focus
+    m_accentButton->setAutoDefault(false);
+    m_accentDefaultButton->setAutoDefault(false);
+    m_recentAccents = new QHBoxLayout();
+    m_recentAccents->setContentsMargins(6, 0, 6, 4);
+    m_recentAccents->setSpacing(6);
+    m_ui->gridLayout->addWidget(m_accentLabel, 3, 0);
+    m_ui->gridLayout->addWidget(m_accentButton, 3, 2);
+    m_ui->gridLayout->addWidget(m_accentDefaultButton, 3, 3);
+    m_ui->gridLayout->addLayout(m_recentAccents, 4, 2);
+    setTabOrder(m_ui->catPackFolder, m_accentButton);
+    setTabOrder(m_accentButton, m_accentDefaultButton);
+
+    connect(m_accentButton, &QPushButton::clicked, this, &AppearanceWidget::chooseAccent);
+    connect(m_accentDefaultButton, &QPushButton::clicked, this, [this] { applyAccent(ModernStyle::DefaultAccent); });
+
+    retranslateAccent();
+}
+
+void AppearanceWidget::retranslateAccent()
+{
+    m_accentLabel->setText(tr("Accent Color:"));
+    m_accentButton->setToolTip(tr("Choose any color"));
+    m_accentDefaultButton->setText(tr("Default"));
+    m_accentDefaultButton->setToolTip(tr("Go back to the original color"));
+    updateAccent();
+}
+
+void AppearanceWidget::chooseAccent()
+{
+    auto* popup = new ColorPopup(ModernStyle::accent(), this);
+    connect(popup, &ColorPopup::colorChosen, this, &AppearanceWidget::applyAccent);
+    popup->showBelow(m_accentButton);
+}
+
+void AppearanceWidget::applyAccent(const QColor& color)
+{
+    constexpr int maxRecent = 10;
+    if (color == ModernStyle::accent()) {
+        return;
+    }
+    auto* settings = APPLICATION->settings();
+    // the ones that are already there keep their place, so that they do not move under the mouse
+    QStringList recent = settings->get("AccentColorRecent").toString().split(' ', Qt::SkipEmptyParts);
+    if (!recent.contains(color.name())) {
+        recent.prepend(color.name());
+        recent.resize(qMin(recent.size(), maxRecent));
+        settings->set("AccentColorRecent", recent.join(' '));
+    }
+    settings->set("AccentColor", color.name());
+    APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    updateAccent();
+}
+
+void AppearanceWidget::updateAccent()
+{
+    const QColor accent = ModernStyle::accent();
+    const qreal ratio = devicePixelRatioF();
+    QPixmap swatch(QSizeF(20 * ratio, 16 * ratio).toSize());
+    swatch.setDevicePixelRatio(ratio);
+    swatch.fill(Qt::transparent);
+    QPainter painter(&swatch);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(accent);
+    painter.drawEllipse(QRectF(0, 0, 16, 16));
+    painter.end();
+    m_accentButton->setIcon(swatch);
+    m_accentButton->setText(accent.name().toUpper());
+    if (accent == ModernStyle::DefaultAccent && m_accentDefaultButton->hasFocus()) {
+        // it would go to the next button
+        m_accentButton->setFocus();
+    }
+    m_accentDefaultButton->setEnabled(accent != ModernStyle::DefaultAccent);
+
+    while (QLayoutItem* item = m_recentAccents->takeAt(0)) {
+        if (item->widget() != nullptr) {
+            // one of them could be the sender of the signal
+            item->widget()->hide();
+            item->widget()->deleteLater();
+        }
+        delete item;
+    }
+    const QStringList recent = APPLICATION->settings()->get("AccentColorRecent").toString().split(' ', Qt::SkipEmptyParts);
+    for (const QString& name : recent) {
+        const QColor color = QColor::fromString(name);
+        if (!color.isValid()) {
+            continue;
+        }
+        auto* dot = new ColorDot(color, this);
+        dot->setCurrent(color == accent);
+        dot->setToolTip(name.toUpper());
+        dot->setAccessibleName(tr("Recent color %1").arg(name.toUpper()));
+        connect(dot, &QAbstractButton::clicked, this, [this, color] { applyAccent(color); });
+        m_recentAccents->addWidget(dot);
+    }
+    m_recentAccents->addStretch();
 }
 
 void AppearanceWidget::applyIconTheme(int index)

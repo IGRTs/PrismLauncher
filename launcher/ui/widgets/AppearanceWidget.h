@@ -27,6 +27,10 @@
 class QTextCharFormat;
 class SettingsObject;
 
+class QHBoxLayout;
+class QLabel;
+class QPushButton;
+
 namespace Ui {
 class AppearanceWidget;
 }
@@ -50,6 +54,12 @@ class AppearanceWidget : public QWidget {
     void applyWidgetTheme(int index);
     void applyCatTheme(int index);
 
+    void createAccentRow();
+    void chooseAccent();
+    void applyAccent(const QColor& color);
+    void updateAccent();
+    void retranslateAccent();
+
     void updateConsolePreview();
     void updateCatPreview();
 
@@ -57,4 +67,9 @@ class AppearanceWidget : public QWidget {
     bool m_themeSettingsLoaded = false;
     QTextCharFormat m_defaultFormat;
     bool m_themesOnly;
+
+    QLabel* m_accentLabel = nullptr;
+    QPushButton* m_accentButton = nullptr;
+    QPushButton* m_accentDefaultButton = nullptr;
+    QHBoxLayout* m_recentAccents = nullptr;
 };

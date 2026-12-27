@@ -38,8 +38,18 @@ QPushButton:pressed, QPushButton:checked {
     background-color: rgba(255, 255, 255, 0.2);
 }
 QPushButton:default {
-    background-color: #96db59;
-    color: #183008;
+    background-color: @accent@;
+    color: @onAccent@;
+}
+QPushButton#accentButton {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    min-height: 22px;
+    padding: 5px 11px;
+    text-align: left;
+}
+QPushButton#accentButton:hover {
+    background-color: rgba(255, 255, 255, 0.09);
 }
 QPushButton:disabled {
     background-color: rgba(255, 255, 255, 0.04);
@@ -72,11 +82,11 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
     background: transparent;
 }
 QPushButton[primary="true"] {
-    background-color: #96db59;
-    color: #183008;
+    background-color: @accent@;
+    color: @onAccent@;
 }
 QPushButton:default:hover, QPushButton[primary="true"]:hover {
-    background-color: #a6e36f;
+    background-color: @accentHover@;
 }
 QPushButton:default:disabled, QPushButton[primary="true"]:disabled {
     background-color: rgba(255, 255, 255, 0.04);
@@ -111,14 +121,14 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QDateEdit, QComboBox, QKeySequenceEdit {
     color: white;
     min-height: 22px;
     padding: 5px 11px;
-    selection-background-color: rgba(150, 219, 89, 0.35);
+    selection-background-color: rgba(@accentChannels@, 0.35);
     selection-color: white;
 }
 QLineEdit:hover, QSpinBox:hover, QDoubleSpinBox:hover, QDateEdit:hover, QComboBox:hover {
     background-color: rgba(255, 255, 255, 0.09);
 }
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QDateEdit:focus, QComboBox:focus {
-    border-color: rgba(150, 219, 89, 0.7);
+    border-color: rgba(@accentLineChannels@, 0.7);
 }
 QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QDateEdit:disabled, QComboBox:disabled {
     background-color: rgba(255, 255, 255, 0.03);
@@ -249,19 +259,19 @@ QCheckBox::indicator:hover, QGroupBox::indicator:hover, QAbstractItemView::indic
     border-color: rgba(255, 255, 255, 0.32);
 }
 QCheckBox::indicator:checked, QGroupBox::indicator:checked, QAbstractItemView::indicator:checked {
-    background-color: #96db59;
-    border-color: #96db59;
-    image: url(:/modern/check.svg);
+    background-color: @accent@;
+    border-color: @accent@;
+    image: url(:/modern/check@onAccentImage@.svg);
 }
 QCheckBox::indicator:indeterminate, QAbstractItemView::indicator:indeterminate {
-    background-color: #96db59;
-    border-color: #96db59;
-    image: url(:/modern/partial.svg);
+    background-color: @accent@;
+    border-color: @accent@;
+    image: url(:/modern/partial@onAccentImage@.svg);
 }
 QRadioButton::indicator:checked {
-    background-color: #96db59;
-    border-color: #96db59;
-    image: url(:/modern/dot.svg);
+    background-color: @accent@;
+    border-color: @accent@;
+    image: url(:/modern/dot@onAccentImage@.svg);
 }
 QCheckBox::indicator:disabled, QGroupBox::indicator:disabled, QAbstractItemView::indicator:disabled, QRadioButton::indicator:disabled {
     background-color: rgba(255, 255, 255, 0.03);
@@ -269,7 +279,7 @@ QCheckBox::indicator:disabled, QGroupBox::indicator:disabled, QAbstractItemView:
 }
 
 QCheckBox::indicator:checked:disabled, QGroupBox::indicator:checked:disabled, QAbstractItemView::indicator:checked:disabled, QRadioButton::indicator:checked:disabled {
-    background-color: rgba(150, 219, 89, 0.4);
+    background-color: rgba(@accentChannels@, 0.4);
     border-color: transparent;
 }
 
@@ -333,7 +343,7 @@ QTreeView, QListView, QTableView, QPlainTextEdit, QTextEdit {
     border-radius: 14px;
     outline: 0;
     padding: 5px;
-    selection-background-color: rgba(150, 219, 89, 0.22);
+    selection-background-color: rgba(@accentChannels@, 0.22);
     selection-color: white;
 }
 QListView::item {
@@ -343,7 +353,7 @@ QTreeView::item:hover, QListView::item:hover {
     background-color: rgba(255, 255, 255, 0.05);
 }
 QTreeView::item:selected, QListView::item:selected, QTableView::item:selected {
-    background-color: rgba(150, 219, 89, 0.22);
+    background-color: rgba(@accentChannels@, 0.22);
     color: white;
 }
 QAbstractItemView QLineEdit {
@@ -411,14 +421,14 @@ QToolButton::menu-arrow {
     width: 14px;
 }
 PageContainer QToolButton[primary="true"] {
-    background-color: #96db59;
-    color: #183008;
+    background-color: @accent@;
+    color: @onAccent@;
 }
 PageContainer QToolButton[primary="true"]::menu-arrow {
-    image: url(:/modern/chevron-down-dark.svg);
+    image: url(:/modern/chevron-down-dark@onAccentImage@.svg);
 }
 PageContainer QToolButton[primary="true"]:hover {
-    background-color: #a6e36f;
+    background-color: @accentHover@;
 }
 PageContainer QToolButton[primary="true"]:disabled {
     background-color: rgba(255, 255, 255, 0.04);
@@ -456,7 +466,7 @@ QProgressBar {
     text-align: center;
 }
 QProgressBar::chunk {
-    background-color: rgba(150, 219, 89, 0.6);
+    background-color: rgba(@accentChannels@, 0.6);
     border-radius: 6px;
 }
 QSlider::groove:horizontal {
@@ -465,7 +475,7 @@ QSlider::groove:horizontal {
     height: 4px;
 }
 QSlider::sub-page:horizontal {
-    background-color: #96db59;
+    background-color: @accent@;
     border-radius: 2px;
 }
 QSlider::handle:horizontal {

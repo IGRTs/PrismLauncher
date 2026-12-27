@@ -115,7 +115,7 @@ class Row : public QToolButton {
         if (isChecked()) {
             textRect.adjust(0, 0, -checkSize - 6, 0);
             painter.drawPixmap(QPointF(width() - 10 - checkSize, (height() - checkSize) / 2.0),
-                               Glyphs::pixmap("check", checkSize, ModernStyle::Accent, devicePixelRatioF()));
+                               Glyphs::pixmap("check", checkSize, ModernStyle::accentLine(), devicePixelRatioF()));
         }
         painter.setPen(ModernStyle::white(0.9));
         painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter,

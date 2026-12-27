@@ -230,6 +230,7 @@ class MainWindow : public QMainWindow {
    private:
     void retranslateUi();
 
+    void updatePalette();
     void createInterface();
     QWidget* createHeader();
     void createSidePanel();

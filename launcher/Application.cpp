@@ -78,6 +78,7 @@
 
 #include "ui/dialogs/CustomMessageBox.h"
 
+#include "ui/modern/ModernStyle.h"
 #include "ui/modern/SmoothScroll.h"
 #include "ui/pagedialog/PageDialog.h"
 
@@ -649,6 +650,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("IconTheme", QString("flat_white"));
         m_settings->registerSetting("ApplicationTheme", QString("modern"));
         m_settings->registerSetting("ModernThemeIntroduced", false);
+        m_settings->registerSetting("AccentColor", ModernStyle::DefaultAccent.name());
+        // separated by spaces
+        m_settings->registerSetting("AccentColorRecent", ModernStyle::DefaultAccent.name());
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state

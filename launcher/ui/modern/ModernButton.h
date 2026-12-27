@@ -20,6 +20,7 @@ class ModernButton : public QToolButton {
     Q_OBJECT
    public:
     enum class Shape { Tile, Hexagon };
+    enum class Accent { None, Glyph, Fill };
 
     explicit ModernButton(const QString& glyph, QWidget* parent = nullptr);
 
@@ -34,6 +35,8 @@ class ModernButton : public QToolButton {
     void setShape(Shape shape);
     /// Solid background instead of the translucent layer
     void setFillColor(const QColor& color);
+    /// Follows the accent color, which can change, instead of the colors set here
+    void setAccent(Accent accent);
     /// Nothing is painted behind the glyph until the mouse is over it
     void setFlat(bool flat);
     void setHoverColor(const QColor& color);
@@ -58,6 +61,8 @@ class ModernButton : public QToolButton {
     void animatePress(bool pressed);
     void updateFixedSize();
     QFont captionFont() const;
+    QColor glyphColor() const;
+    QColor fillColor() const;
 
     QString m_glyph;
     QString m_caption;
@@ -71,6 +76,7 @@ class ModernButton : public QToolButton {
     qreal m_radius = 12;
     qreal m_scale = 1;
     Shape m_shape = Shape::Tile;
+    Accent m_accent = Accent::None;
     bool m_flat = false;
     bool m_showsMenuArrow = false;
     bool m_frameHover = false;

@@ -148,6 +148,48 @@
     </message>
 </context>
 <context>
+    <name>AppearanceWidget</name>
+    <message>
+        <source>Accent Color:</source>
+        <translation>Cor de destaque:</translation>
+    </message>
+    <message>
+        <source>Choose any color</source>
+        <translation>Escolher qualquer cor</translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation>Padrão</translation>
+    </message>
+    <message>
+        <source>Go back to the original color</source>
+        <translation>Voltar para a cor original</translation>
+    </message>
+    <message>
+        <source>Recent color %1</source>
+        <translation>Cor recente %1</translation>
+    </message>
+</context>
+<context>
+    <name>ColorPopup</name>
+    <message>
+        <source>Saturation and brightness</source>
+        <translation>Saturação e brilho</translation>
+    </message>
+    <message>
+        <source>Hue</source>
+        <translation>Matiz</translation>
+    </message>
+    <message>
+        <source>Color code</source>
+        <translation>Código da cor</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Aplicar</translation>
+    </message>
+</context>
+<context>
     <name>GalleryWindow</name>
     <message>
         <source>Screenshot gallery</source>

@@ -39,7 +39,8 @@ void drawHexagon(QPainter& painter, const QRectF& rect, const QColor& color)
 }
 }  // namespace
 
-ModernButton::ModernButton(const QString& glyph, QWidget* parent) : QToolButton(parent), m_glyph(glyph), m_glyphColor(ModernStyle::white(0.88))
+ModernButton::ModernButton(const QString& glyph, QWidget* parent)
+    : QToolButton(parent), m_glyph(glyph), m_glyphColor(ModernStyle::white(0.88))
 {
     setAttribute(Qt::WA_Hover);
     setFocusPolicy(Qt::TabFocus);
@@ -101,6 +102,29 @@ void ModernButton::setFillColor(const QColor& color)
 {
     m_fillColor = color;
     update();
+}
+
+void ModernButton::setAccent(Accent accent)
+{
+    m_accent = accent;
+    update();
+}
+
+QColor ModernButton::glyphColor() const
+{
+    switch (m_accent) {
+        case Accent::Glyph:
+            return ModernStyle::accentLine();
+        case Accent::Fill:
+            return ModernStyle::onAccent();
+        default:
+            return m_glyphColor;
+    }
+}
+
+QColor ModernButton::fillColor() const
+{
+    return m_accent == Accent::Fill ? ModernStyle::accent() : m_fillColor;
 }
 
 void ModernButton::setFlat(bool flat)
@@ -198,6 +222,8 @@ void ModernButton::paintEvent([[maybe_unused]] QPaintEvent* event)
     initStyleOption(&option);
     const bool hovered = isEnabled() && (underMouse() || m_frameHover);
     const bool active = isChecked() || isDown();
+    const QColor fill = fillColor();
+    const QColor glyph = glyphColor();
 
     QPainter painter(this);
     painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
@@ -213,11 +239,11 @@ void ModernButton::paintEvent([[maybe_unused]] QPaintEvent* event)
 
     // background
     if (m_shape == Shape::Hexagon) {
-        drawHexagon(painter, tile, hovered ? m_fillColor.lighter(108) : m_fillColor);
+        drawHexagon(painter, tile, hovered ? fill.lighter(108) : fill);
     } else {
         QColor background;
-        if (m_fillColor.isValid()) {
-            background = hovered ? m_fillColor.lighter(108) : m_fillColor;
+        if (fill.isValid()) {
+            background = hovered ? fill.lighter(108) : fill;
         } else if (hovered && m_hoverColor.isValid()) {
             background = m_hoverColor;
         } else if (isChecked()) {
@@ -234,7 +260,7 @@ void ModernButton::paintEvent([[maybe_unused]] QPaintEvent* event)
         // an active tile has a colored outline
         if (isChecked()) {
             painter.setBrush(Qt::NoBrush);
-            painter.setPen(QPen(ModernStyle::Accent, 2));
+            painter.setPen(QPen(ModernStyle::accentLine(), 2));
             painter.drawRoundedRect(tile.adjusted(1, 1, -1, -1), m_radius - 1, m_radius - 1);
         }
     }
@@ -247,13 +273,13 @@ void ModernButton::paintEvent([[maybe_unused]] QPaintEvent* event)
     if (m_showsMenuArrow) {
         glyphRect.translate(-(arrowSize + arrowGap) / 2.0, 0);
         const QRectF arrowRect(glyphRect.right() + arrowGap, tile.center().y() - arrowSize / 2.0, arrowSize, arrowSize);
-        painter.drawPixmap(arrowRect.topLeft(), Glyphs::pixmap("chevron", arrowSize, m_glyphColor, devicePixelRatioF()));
+        painter.drawPixmap(arrowRect.topLeft(), Glyphs::pixmap("chevron", arrowSize, glyph, devicePixelRatioF()));
     }
     if (!m_label.isEmpty()) {
         QFont labelFont = font();
         labelFont.setWeight(QFont::DemiBold);
         painter.setFont(labelFont);
-        painter.setPen(m_labelColor);
+        painter.setPen(m_accent == Accent::Fill ? glyph : m_labelColor);
         const int gap = m_glyph.isEmpty() ? 0 : m_glyphSize + 7;
         const QString label = painter.fontMetrics().elidedText(m_label, Qt::ElideRight, m_tileSize.width() - gap - 16);
         const int labelWidth = painter.fontMetrics().horizontalAdvance(label);
@@ -266,7 +292,7 @@ void ModernButton::paintEvent([[maybe_unused]] QPaintEvent* event)
     } else if (m_glyph.isEmpty()) {
         icon().paint(&painter, glyphRect.toRect());
     } else {
-        painter.drawPixmap(glyphRect.topLeft(), Glyphs::pixmap(m_glyph, m_glyphSize, m_glyphColor, devicePixelRatioF()));
+        painter.drawPixmap(glyphRect.topLeft(), Glyphs::pixmap(m_glyph, m_glyphSize, glyph, devicePixelRatioF()));
     }
 
     if (option.state.testFlag(QStyle::State_HasFocus) && option.state.testFlag(QStyle::State_KeyboardFocusChange)) {

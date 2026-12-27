@@ -196,17 +196,17 @@ class SkinTile : public QToolButton {
             painter.restore();
             if (m_shown) {
                 painter.setBrush(Qt::NoBrush);
-                painter.setPen(QPen(m_used ? ModernStyle::Accent : ModernStyle::Pending, 2));
+                painter.setPen(QPen(m_used ? ModernStyle::accentLine() : ModernStyle::Pending, 2));
                 painter.drawRoundedRect(tile.adjusted(1, 1, -1, -1), s_tileRadius - 1, s_tileRadius - 1);
             }
             if (m_used) {
                 constexpr int size = 11;
                 const QRectF badge(tile.right() - 21, tile.bottom() - 21, 16, 16);
                 painter.setPen(Qt::NoPen);
-                painter.setBrush(ModernStyle::Accent);
+                painter.setBrush(ModernStyle::accent());
                 painter.drawEllipse(badge);
                 painter.drawPixmap(badge.center() - QPointF(size, size) / 2,
-                                   Glyphs::pixmap("check", size, ModernStyle::OnAccent, devicePixelRatioF()));
+                                   Glyphs::pixmap("check", size, ModernStyle::onAccent(), devicePixelRatioF()));
             }
         }
         if (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange)) {
@@ -285,13 +285,13 @@ SkinPanel::SkinPanel(QWidget* parent) : Panel(parent)
 
     m_applyButton = new ModernButton(QString(), this);
     m_applyButton->setTileSize({ inner - 2 * (s_buttonSize + spacing), s_buttonSize });
-    m_applyButton->setFillColor(ModernStyle::Accent);
+    m_applyButton->setAccent(ModernButton::Accent::Fill);
     connect(m_applyButton, &QAbstractButton::clicked, this, &SkinPanel::apply);
 
     m_usedLabel = new ModernButton(QString(), this);
     m_usedLabel->setTileSize({ inner - s_buttonSize - spacing, s_buttonSize });
     m_usedLabel->setGlyphSize(15);
-    m_usedLabel->setGlyphColor(ModernStyle::Accent);
+    m_usedLabel->setAccent(ModernButton::Accent::Glyph);
     m_usedLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
     m_usedLabel->setFocusPolicy(Qt::NoFocus);
 
@@ -361,7 +361,7 @@ void SkinPanel::retranslate()
     m_addButton->setAccessibleName(tr("Add skin"));
     m_undoButton->setToolTip(tr("Go back to the skin in use"));
     m_undoButton->setAccessibleName(tr("Go back to the skin in use"));
-    m_applyButton->setLabel(tr("Change skin"), ModernStyle::OnAccent);
+    m_applyButton->setLabel(tr("Change skin"), ModernStyle::onAccent());
     m_applyButton->setAccessibleName(tr("Change skin"));
     m_optionsButton->setToolTip(tr("Skin options"));
     m_optionsButton->setAccessibleName(tr("Skin options"));

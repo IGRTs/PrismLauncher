@@ -328,6 +328,18 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     m_frame->attach();
 }
 
+void MainWindow::updatePalette()
+{
+    // everything here is drawn over a dark backdrop, whatever the theme is
+    QPalette palette = QApplication::palette();
+    for (auto role : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText }) {
+        palette.setColor(role, ModernStyle::white(0.92));
+    }
+    palette.setColor(QPalette::Highlight, ModernStyle::accent());
+    palette.setColor(QPalette::HighlightedText, ModernStyle::isAccentDark() ? Qt::white : Qt::black);
+    ui->centralWidget->setPalette(palette);
+}
+
 void MainWindow::createInterface()
 {
     // The tool bars only exist in the UI file to define the actions; this window lays them out by itself
@@ -340,14 +352,7 @@ void MainWindow::createInterface()
     m_frame = new WindowFrame(this);
     setMinimumSize(ModernStyle::SkinPanelWidth + 730, 610);
 
-    // everything here is drawn over a dark backdrop, whatever the theme is
-    QPalette palette = QApplication::palette();
-    for (auto role : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText }) {
-        palette.setColor(role, ModernStyle::white(0.92));
-    }
-    palette.setColor(QPalette::Highlight, ModernStyle::Accent);
-    palette.setColor(QPalette::HighlightedText, Qt::black);
-    ui->centralWidget->setPalette(palette);
+    updatePalette();
 
     m_skinPanel = new SkinPanel(ui->centralWidget);
     m_mainPanel = new Panel(ui->centralWidget);
@@ -424,8 +429,7 @@ QWidget* MainWindow::createHeader()
     addAction("cat", ui->actionCAT);
 
     auto* add = addAction("add", ui->actionAddInstance);
-    add->setFillColor(ModernStyle::Accent);
-    add->setGlyphColor(ModernStyle::OnAccent);
+    add->setAccent(ModernButton::Accent::Fill);
     add->setGlyphSize(20);
     return header;
 }
@@ -519,8 +523,7 @@ void MainWindow::createSidePanel()
     launch->setShape(ModernButton::Shape::Hexagon);
     launch->setTileSize({ 72, 76 });
     launch->setGlyphSize(30);
-    launch->setFillColor(ModernStyle::Accent);
-    launch->setGlyphColor(ModernStyle::OnAccent);
+    launch->setAccent(ModernButton::Accent::Fill);
 
     auto* kill = new ModernButton("kill", m_sidePanel);
     kill->bindAction(ui->actionKillInstance);
@@ -561,7 +564,11 @@ void MainWindow::createSidePanel()
         button->setTileSize({ 76, 46 });
         button->setRadius(14);
         button->setGlyphSize(20);
-        button->setGlyphColor(tile.action == ui->actionDeleteInstance ? ModernStyle::Danger : ModernStyle::Accent);
+        if (tile.action == ui->actionDeleteInstance) {
+            button->setGlyphColor(ModernStyle::Danger);
+        } else {
+            button->setAccent(ModernButton::Accent::Glyph);
+        }
         m_captionedButtons.append(button);
         grid->addWidget(button, i / 3, i % 3, Qt::AlignHCenter);
     }
@@ -1879,6 +1886,10 @@ void MainWindow::changeEvent(QEvent* event)
 {
     if (event->type() == QEvent::LanguageChange) {
         retranslateUi();
+    } else if (event->type() == QEvent::StyleChange && m_frame != nullptr) {
+        // the accent color could be another one
+        updatePalette();
+        update();
     }
     QMainWindow::changeEvent(event);
 }

@@ -133,7 +133,7 @@ class ShotDelegate : public QStyledItemDelegate {
         }
         if (option.state.testFlag(QStyle::State_Selected)) {
             painter->setBrush(Qt::NoBrush);
-            painter->setPen(QPen(ModernStyle::Accent, 2.5));
+            painter->setPen(QPen(ModernStyle::accentLine(), 2.5));
             painter->drawRoundedRect(picture.adjusted(-1, -1, 1, 1), radius + 1, radius + 1);
         }
 
@@ -185,10 +185,10 @@ class Calendar : public QCalendarWidget {
         painter->setRenderHint(QPainter::Antialiasing);
         if (selected || date == QDate::currentDate()) {
             painter->setPen(Qt::NoPen);
-            painter->setBrush(selected ? ModernStyle::Accent : ModernStyle::white(ModernStyle::ToneHover));
+            painter->setBrush(selected ? ModernStyle::accent() : ModernStyle::white(ModernStyle::ToneHover));
             painter->drawRoundedRect(QRectF(rect).adjusted(2, 1, -2, -1), 8, 8);
         }
-        painter->setPen(selected ? ModernStyle::OnAccent : ModernStyle::white(otherMonth ? 0.3 : 0.92));
+        painter->setPen(selected ? ModernStyle::onAccent() : ModernStyle::white(otherMonth ? 0.3 : 0.92));
         painter->drawText(rect, Qt::AlignCenter, QLocale().toString(date.day()));
         painter->restore();
     }

@@ -11,6 +11,7 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QVariant>
+#include <cmath>
 
 /// Visual constants shared by the custom widgets. Tones are light white layers over the window backdrop.
 namespace ModernStyle {
@@ -45,8 +46,54 @@ constexpr int SidePanelWidth = 284;
 constexpr int SkinPanelWidth = 232;
 constexpr int PageListWidth = 250;
 
-inline const QColor Accent{ 150, 219, 89 };
-inline const QColor OnAccent{ 24, 48, 8 };
+inline const QColor DefaultAccent{ 150, 219, 89 };
+namespace Detail {
+inline QColor currentAccent = DefaultAccent;
+
+/// Relative luminance, as defined by WCAG
+inline qreal luminance(const QColor& color)
+{
+    const auto linear = [](qreal value) { return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4); };
+    return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF()) + 0.0722 * linear(color.blueF());
+}
+}  // namespace Detail
+
+/// Chosen in the appearance settings. The windows need to be painted again after it changes.
+inline void setAccent(const QColor& color)
+{
+    Detail::currentAccent = color.isValid() ? color : DefaultAccent;
+}
+/// For the background of what stands out
+inline QColor accent()
+{
+    return Detail::currentAccent;
+}
+/// Whether white is easy to read over the accent color
+inline bool isAccentDark()
+{
+    return 1.05 / (Detail::luminance(accent()) + 0.05) >= 3;
+}
+/// For what is drawn over the accent color
+inline QColor onAccent()
+{
+    if (isAccentDark()) {
+        return Qt::white;
+    }
+    const QColor color = accent().toHsl();
+    return QColor::fromHslF(qMax(color.hslHueF(), 0.0F), color.hslSaturationF(), 0.11F).toRgb();
+}
+/// For glyphs, outlines and links: the accent color, lighter if it would not be seen over the dark contents
+inline QColor accentLine()
+{
+    QColor color = accent().toHsl();
+    float lightness = color.lightnessF();
+    while (lightness < 1 && (Detail::luminance(color) + 0.05) / 0.074 < 3) {
+        lightness = qMin(lightness + 0.02F, 1.0F);
+        color = QColor::fromHslF(qMax(color.hslHueF(), 0.0F), color.hslSaturationF(), lightness);
+    }
+    return color.toRgb();
+}
+
 inline const QColor Danger{ 242, 112, 112 };
 // something that is not in effect yet
 inline const QColor Pending{ 240, 180, 90 };
