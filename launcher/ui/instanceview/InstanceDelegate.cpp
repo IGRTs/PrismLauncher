@@ -166,7 +166,6 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
     opt.textElideMode = Qt::ElideRight;
     opt.displayAlignment = Qt::AlignTop | Qt::AlignHCenter;
 
-    QRect iconbox = opt.rect;
     const QRect textRect = opt.rect.adjusted(s_labelPadding.left(), s_textTop, -s_labelPadding.left(), 0);
 
     // icon mode and state, also used for badges
@@ -195,8 +194,9 @@ void ListViewDelegate::paint(QPainter* painter, const QStyleOptionViewItem& opti
 
     // draw the icon
     {
-        iconbox.translate(0, s_iconTop);
-        iconbox.setHeight(s_iconSize);
+        // a square, where wide pictures have to fit too
+        const int left = opt.rect.left() + (opt.rect.width() - s_iconSize) / 2;
+        const QRect iconbox(left, opt.rect.top() + s_iconTop, s_iconSize, s_iconSize);
         opt.icon.paint(painter, iconbox, Qt::AlignCenter, mode, state);
     }
     // set the text colors
