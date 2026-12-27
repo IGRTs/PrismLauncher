@@ -648,6 +648,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Theming
         m_settings->registerSetting("IconTheme", QString("flat_white"));
         m_settings->registerSetting("ApplicationTheme", QString("modern"));
+        m_settings->registerSetting("ModernThemeIntroduced", false);
         m_settings->registerSetting("BackgroundCat", QString("kitteh"));
 
         // Remembered state
@@ -1227,6 +1228,13 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         installEventFilter(new ToolTipFilter);
     }
     installEventFilter(new SmoothScroll(this));
+
+    // settings from the original launcher have another theme selected, which would only style a part of the windows of this one.
+    // Only done once, so that another theme can still be chosen afterwards.
+    if (!m_settings->get("ModernThemeIntroduced").toBool()) {
+        m_settings->set("ModernThemeIntroduced", true);
+        m_settings->set("ApplicationTheme", "modern");
+    }
 
     // the setup wizard applies the selected theme itself before it is shown
     if (!createSetupWizard()) {
