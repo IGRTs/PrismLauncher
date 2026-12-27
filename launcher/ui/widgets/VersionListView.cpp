@@ -35,11 +35,13 @@
  */
 
 #include "VersionListView.h"
-#include <QApplication>
 #include <QDrag>
 #include <QHeaderView>
 #include <QMouseEvent>
 #include <QPainter>
+
+#include "ui/modern/Glyphs.h"
+#include "ui/modern/ModernStyle.h"
 
 VersionListView::VersionListView(QWidget* parent) : QTreeView(parent)
 {
@@ -113,7 +115,7 @@ void VersionListView::paintEvent(QPaintEvent* event)
     if (m_itemCount) {
         QTreeView::paintEvent(event);
     } else {
-        paintInfoLabel(event);
+        paintInfoLabel();
     }
 }
 
@@ -128,42 +130,38 @@ QString VersionListView::currentEmptyString() const
     }
 }
 
-void VersionListView::paintInfoLabel(QPaintEvent* event) const
+void VersionListView::paintInfoLabel() const
 {
-    QString emptyString = currentEmptyString();
-
-    // calculate the rect for the overlay
-    QPainter painter(viewport());
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    QFont font("sans", 20);
-    font.setBold(true);
-
-    QRect bounds = viewport()->geometry();
-    bounds.moveTop(0);
-    auto innerBounds = bounds;
-    innerBounds.adjust(10, 10, -10, -10);
-
-    QColor background = QApplication::palette().color(QPalette::WindowText);
-    QColor foreground = QApplication::palette().color(QPalette::Base);
-    foreground.setAlpha(190);
-    painter.setFont(font);
-    auto fontMetrics = painter.fontMetrics();
-    auto textRect = fontMetrics.boundingRect(innerBounds, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
-    textRect.moveCenter(bounds.center());
-
-    auto wrapRect = textRect;
-    wrapRect.adjust(-10, -10, 10, 10);
-
-    // check if we are allowed to draw in our area
-    if (!event->rect().intersects(wrapRect)) {
+    const QString message = currentEmptyString();
+    if (message.isEmpty()) {
         return;
     }
+    const bool error = m_emptyMode == ErrorString;
+    const QColor color = palette().color(QPalette::Text);
+    constexpr int glyphSize = 28;
+    constexpr int spacing = 12;
+    constexpr int maxWidth = 380;
 
-    painter.setBrush(QBrush(background));
-    painter.setPen(foreground);
-    painter.drawRoundedRect(wrapRect, 5.0, 5.0);
+    QPainter painter(viewport());
+    painter.setFont(font());
+    const QRect bounds = viewport()->rect().adjusted(16, 8, -16, -8);
+    QRect area(0, 0, qMin(bounds.width(), maxWidth), bounds.height());
+    area.moveCenter(bounds.center());
+    constexpr int flags = Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap;
+    QRect text = painter.fontMetrics().boundingRect(area, flags, message);
 
-    painter.setPen(foreground);
-    painter.setFont(font);
-    painter.drawText(textRect, Qt::AlignHCenter | Qt::TextWordWrap, emptyString);
+    // small lists only have space for the text
+    const bool hasGlyph = text.height() + spacing + glyphSize <= bounds.height();
+    const int height = text.height() + (hasGlyph ? spacing + glyphSize : 0);
+    int top = bounds.center().y() - height / 2;
+    if (hasGlyph) {
+        const auto glyph = Glyphs::pixmap(error ? "alert" : "info", glyphSize, error ? ModernStyle::Danger : color, devicePixelRatioF());
+        painter.setOpacity(error ? 0.9 : 0.35);
+        painter.drawPixmap(bounds.center().x() - glyphSize / 2, top, glyph);
+        top += glyphSize + spacing;
+    }
+    text = QRect(area.left(), top, area.width(), text.height());
+    painter.setOpacity(0.6);
+    painter.setPen(color);
+    painter.drawText(text, flags, message);
 }

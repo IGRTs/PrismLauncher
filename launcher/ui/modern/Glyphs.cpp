@@ -57,6 +57,8 @@ const QHash<QString, QString>& glyphs()
           "6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/>" },
         { "play", "<path fill='currentColor' d='M8 5.5v13l10.5-6.5z'/>" },
         { "chevron", "<path d='m6 9 6 6 6-6'/>" },
+        { "info", "<circle cx='12' cy='12' r='10'/><path d='M12 16v-4'/><path d='M12 8h.01'/>" },
+        { "alert", "<circle cx='12' cy='12' r='10'/><path d='M12 8v4'/><path d='M12 16h.01'/>" },
         { "plus", "<path d='M12 5v14'/><path d='M5 12h14'/>" },
         { "check", "<path d='m5 12.5 4.5 4.5L19 7.5'/>" },
         { "undo", "<path d='M9 14 4 9l5-5'/><path d='M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/>" },

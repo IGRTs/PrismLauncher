@@ -37,7 +37,7 @@ class VersionListView : public QTreeView {
     virtual void rowsInserted(const QModelIndex& parent, int start, int end) override;
 
    private: /* methods */
-    void paintInfoLabel(QPaintEvent* event) const;
+    void paintInfoLabel() const;
     void updateEmptyViewPort();
     QString currentEmptyString() const;
 
