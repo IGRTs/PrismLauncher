@@ -4,6 +4,8 @@
 #include <windows.h>
 
 IDI_ICON1               ICON    DISCARDABLE     "@Launcher_APP_BINARY_NAME@.ico"
+// for the modpack files; the installer refers to it by this number
+2                       ICON    DISCARDABLE     "@Launcher_APP_BINARY_NAME@-modpack.ico"
 1 RT_MANIFEST "@Launcher_APP_BINARY_NAME@.manifest"
 
 VS_VERSION_INFO VERSIONINFO

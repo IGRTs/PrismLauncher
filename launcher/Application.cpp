@@ -460,6 +460,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             bool sentMessage = false;
             int timeout = 2000;
 
+#ifdef Q_OS_WIN
+            // the user opened this process, so it is the one that can bring a window to the front; let the other one do it
+            AllowSetForegroundWindow(ASFW_ANY);
+#endif
+
             if (m_instanceIdToLaunch.isEmpty()) {
                 ApplicationMessage activate;
                 activate.command = "activate";
