@@ -15,6 +15,8 @@
 #include <QWheelEvent>
 #include <cmath>
 
+#include "ScrollBarFader.h"
+
 namespace {
 // time that it takes to go through about two thirds of what is left
 constexpr double s_easeMs = 65;
@@ -33,6 +35,8 @@ bool SmoothScroll::eventFilter(QObject* watched, QEvent* event)
         // these would only be able to move by whole items
         if (auto* view = qobject_cast<QAbstractItemView*>(watched); view != nullptr) {
             view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+        } else if (auto* scrollBar = qobject_cast<QScrollBar*>(watched); scrollBar != nullptr) {
+            ScrollBarFader::attach(scrollBar);
         }
         return false;
     }
