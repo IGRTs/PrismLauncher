@@ -120,6 +120,7 @@ InstallLoaderDialog::InstallLoaderDialog(PackProfile* profile, const QString& ui
     container->addButtons(buttonLayout);
 
     setWindowTitle(dialogTitle());
+    container->useWindowFrame({ 750, 470 });
     setWindowModality(Qt::WindowModal);
     resize(520, 347);
 

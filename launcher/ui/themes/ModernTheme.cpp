@@ -9,13 +9,21 @@
 #include "ModernTheme.h"
 
 #include <QApplication>
+#include <QDialog>
+#include <QEvent>
+#include <QFile>
+#include <QFontDatabase>
+#include <QGroupBox>
+#include <QMainWindow>
 #include <QMenu>
 #include <QObject>
 #include <QStyleFactory>
+#include <QTreeView>
 
 #include "Application.h"
 #include "HintOverrideProxyStyle.h"
 #include "ui/modern/ModernStyle.h"
+#include "ui/modern/WindowFrame.h"
 
 namespace {
 class ModernProxyStyle : public HintOverrideProxyStyle {
@@ -23,14 +31,58 @@ class ModernProxyStyle : public HintOverrideProxyStyle {
     using HintOverrideProxyStyle::HintOverrideProxyStyle;
     using HintOverrideProxyStyle::polish;
 
+    QSize sizeFromContents(ContentsType type, const QStyleOption* option, const QSize& size, const QWidget* widget) const override
+    {
+        QSize result = HintOverrideProxyStyle::sizeFromContents(type, option, size, widget);
+        // the style sheet would only apply a minimum height to some of the rows
+        if (type == CT_ItemViewItem && qobject_cast<const QTreeView*>(widget) != nullptr) {
+            result.setHeight(qMax(result.height(), 34));
+        }
+        return result;
+    }
+
     void polish(QWidget* widget) override
     {
         HintOverrideProxyStyle::polish(widget);
         // needed for the rounded corners
-        if (qobject_cast<QMenu*>(widget) != nullptr && !widget->testAttribute(Qt::WA_WState_Created)) {
+        if ((qobject_cast<QMenu*>(widget) != nullptr || widget->inherits("QComboBoxPrivateContainer")) &&
+            !widget->testAttribute(Qt::WA_WState_Created)) {
             widget->setWindowFlags(widget->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
             widget->setAttribute(Qt::WA_TranslucentBackground);
         }
+    }
+};
+
+/// Adapts the widgets of the application where the style sheet is not enough
+class WidgetFilter : public QObject {
+   public:
+    using QObject::QObject;
+
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        // sent right before the native window is shown; gives the dialogs the same title bar as the main window
+        if (event->type() == QEvent::Show && !event->spontaneous() && watched->isWidgetType() && ModernStyle::isActive()) {
+            auto* widget = static_cast<QWidget*>(watched);
+            const bool supported = qobject_cast<QDialog*>(widget) != nullptr || qobject_cast<QMainWindow*>(widget) != nullptr;
+            // the native file and color dialogs are not shown by Qt
+            if (supported && widget->isWindow() && !widget->testAttribute(Qt::WA_DontShowOnScreen)) {
+                WindowFrame::addTitleBar(widget);
+            }
+        }
+        // the style sheet reserves the space of the title even if there is not any
+        // checked again when shown, because the box can be polished before it receives its title
+        if ((event->type() == QEvent::Polish || event->type() == QEvent::Show) && ModernStyle::isActive()) {
+            auto* box = qobject_cast<QGroupBox*>(watched);
+            const bool untitled = box != nullptr && box->title().isEmpty() && !box->isCheckable();
+            if (box != nullptr && box->property("untitled").toBool() != untitled) {
+                box->setProperty("untitled", untitled);
+                box->style()->unpolish(box);
+                box->style()->polish(box);
+                QEvent styleChange(QEvent::StyleChange);
+                QCoreApplication::sendEvent(box, &styleChange);
+            }
+        }
+        return QObject::eventFilter(watched, event);
     }
 };
 }  // namespace
@@ -38,15 +90,35 @@ class ModernProxyStyle : public HintOverrideProxyStyle {
 void ModernTheme::apply(bool initial)
 {
     ITheme::apply(initial);
+    qApp->setProperty(ModernStyle::ThemeProperty, true);
+
+    static auto* s_widgetFilter = [] {
+        auto* filter = new WidgetFilter(qApp);
+        qApp->installEventFilter(filter);
+        return filter;
+    }();
+    Q_UNUSED(s_widgetFilter)
 
     APPLICATION->setStyleSheet(QString());
     QApplication::setStyle(new ModernProxyStyle(QStyleFactory::create(qtTheme())));
     QApplication::setPalette(colorScheme());
     APPLICATION->setStyleSheet(appStyleSheet());
 
-    // the first one installed is used
+    // Geist, with a medium style of weight 450
+    // the other ones are for characters that it does not have
+    static const int s_geist = QFontDatabase::addApplicationFont(":/modern/GeistLauncher.ttf");
+    if (s_geist == -1) {
+        qWarning() << "Unable to load the Geist font";
+    }
     QFont font = QApplication::font();
-    font.setFamilies({ "Geist", "Figtree", "SF Pro Display", "Segoe UI Variable", "Segoe UI", font.family() });
+    // 12.5 pixels at 100% scale; in points, because some widgets derive the size of their titles from it
+    font.setPointSizeF(9.375);
+    // slightly heavier than the regular style, because FreeType draws thinner strokes
+    font.setWeight(QFont::Weight(450));
+    // at 100% scale, hinting distorts the shapes of Geist
+    font.setHintingPreference(QFont::PreferNoHinting);
+    font.setStyleStrategy(QFont::PreferAntialias);
+    font.setFamilies({ "Geist Launcher", "Geist", "Figtree", "SF Pro Display", "Segoe UI Variable", "Segoe UI", font.family() });
     QApplication::setFont(font);
 }
 
@@ -72,81 +144,11 @@ bool ModernTheme::hasStyleSheet()
 
 QString ModernTheme::appStyleSheet()
 {
-    return QStringLiteral(R"(
-QMenu {
-    background-color: #262626;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 14px;
-    padding: 5px;
-}
-QMenu::item {
-    border-radius: 9px;
-    padding: 7px 26px 7px 12px;
-}
-QMenu::icon {
-    padding-left: 10px;
-}
-QMenu::item:selected {
-    background-color: rgba(255, 255, 255, 0.1);
-    color: white;
-}
-QMenu::item:disabled {
-    background-color: transparent;
-    color: rgba(255, 255, 255, 0.4);
-}
-QMenu::separator {
-    background-color: rgba(255, 255, 255, 0.08);
-    height: 1px;
-    margin: 5px 10px;
-}
-QPushButton {
-    background-color: rgba(255, 255, 255, 0.08);
-    border: none;
-    border-radius: 9px;
-    min-width: 64px;
-    padding: 7px 14px;
-}
-QPushButton:hover {
-    background-color: rgba(255, 255, 255, 0.13);
-}
-QPushButton:pressed, QPushButton:checked {
-    background-color: rgba(255, 255, 255, 0.2);
-}
-QPushButton:default {
-    background-color: #96db59;
-    color: #183008;
-}
-QPushButton:disabled {
-    background-color: rgba(255, 255, 255, 0.04);
-    color: rgba(255, 255, 255, 0.35);
-}
-QToolTip {
-    background-color: #262626;
-    border: 1px solid #3a3a3a;
-    color: white;
-    padding: 4px;
-}
-QScrollBar:vertical {
-    background: transparent;
-    margin: 0;
-    width: 10px;
-}
-QScrollBar::handle:vertical {
-    background: rgba(255, 255, 255, 0.12);
-    border-radius: 3px;
-    margin: 2px;
-    min-height: 28px;
-}
-QScrollBar::handle:vertical:hover {
-    background: rgba(255, 255, 255, 0.32);
-}
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-    height: 0;
-}
-QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
-    background: transparent;
-}
-)");
+    QFile file(":/modern/theme.qss");
+    if (!file.open(QFile::ReadOnly)) {
+        return {};
+    }
+    return QString::fromUtf8(file.readAll());
 }
 
 QPalette ModernTheme::colorScheme()

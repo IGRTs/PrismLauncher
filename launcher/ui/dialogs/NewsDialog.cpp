@@ -5,6 +5,9 @@
 
 #include "ui_NewsDialog.h"
 
+#include "ui/modern/ModernStyle.h"
+#include "ui/modern/WindowFrame.h"
+
 NewsDialog::NewsDialog(QList<NewsEntryPtr> entries, QWidget* parent) : QDialog(parent), ui(new Ui::NewsDialog())
 {
     ui->setupUi(this);
@@ -32,6 +35,9 @@ NewsDialog::NewsDialog(QList<NewsEntryPtr> entries, QWidget* parent) : QDialog(p
         APPLICATION->settings()->set("NewsGeometry", QString::fromUtf8(saveGeometry().toBase64()));
     });
     const QByteArray base64Geometry = APPLICATION->settings()->get("NewsGeometry").toString().toUtf8();
+    if (ModernStyle::isActive()) {
+        WindowFrame::addTitleBar(this);
+    }
     restoreGeometry(QByteArray::fromBase64(base64Geometry));
 }
 

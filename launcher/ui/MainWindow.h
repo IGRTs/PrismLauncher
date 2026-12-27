@@ -88,7 +88,6 @@ class MainWindow : public QMainWindow {
 
    protected:
     QMenu* createPopupMenu() override;
-    bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
 
    private slots:
     void onCatToggled(bool);

@@ -52,6 +52,9 @@ class QListView;
 class QLineEdit;
 class QStackedLayout;
 class QGridLayout;
+class QHBoxLayout;
+class Panel;
+class WindowFrame;
 
 class PageContainer : public QWidget, public BasePageContainer {
     Q_OBJECT
@@ -63,6 +66,12 @@ class PageContainer : public QWidget, public BasePageContainer {
     void addButtons(QLayout* buttons);
 
     void useSidebarStyle(bool sidebar);
+
+    /**
+     * Gives the window, which must have nothing but this container, the same frame as the main window.
+     * Does nothing unless the Modern theme is in use. Call before restoring the geometry of the window.
+     */
+    void useWindowFrame(QSize minimumSize);
 
     void setSaveOnPageChange(bool save) { m_saveOnPageChange = save; }
 
@@ -92,11 +101,13 @@ class PageContainer : public QWidget, public BasePageContainer {
 
     void changeEvent(QEvent*) override;
 
-    void hidePageList() { m_pageList->hide(); }
+    void hidePageList();
 
    private:
     void createUI();
     void retranslate();
+    void updateHeader();
+    void updateFrameColors();
 
    public slots:
     void help();
@@ -118,5 +129,13 @@ class PageContainer : public QWidget, public BasePageContainer {
     QListView* m_pageList;
     QLabel* m_header;
     QGridLayout* m_layout;
+    QHBoxLayout* m_headerLayout;
+    QHBoxLayout* m_stackLayout;
+    QHBoxLayout* m_buttonLayout;
+    // only with a custom frame
+    WindowFrame* m_frame = nullptr;
+    Panel* m_sidePanel = nullptr;
+    Panel* m_contentPanel = nullptr;
+    bool m_pageListHidden = false;
     bool m_saveOnPageChange = false;
 };

@@ -65,6 +65,8 @@
 #include <QValidator>
 #include <utility>
 
+#include "ui/modern/ModernStyle.h"
+#include "ui/modern/WindowFrame.h"
 #include "ui/pages/modplatform/CustomPage.h"
 #include "ui/pages/modplatform/ImportPage.h"
 #include "ui/pages/modplatform/atlauncher/AtlPage.h"
@@ -196,6 +198,10 @@ NewInstanceDialog::NewInstanceDialog(const QString& initialGroup,
 
     updateDialogState();
 
+    if (ModernStyle::isActive()) {
+        WindowFrame::addTitleBar(this);
+        setMinimumSize(940, 760);
+    }
     if (APPLICATION->settings()->get("NewInstanceGeometry").isValid()) {
         restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("NewInstanceGeometry").toString().toUtf8()));
     } else {

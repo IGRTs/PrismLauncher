@@ -9,9 +9,18 @@
 #pragma once
 
 #include <QColor>
+#include <QCoreApplication>
+#include <QVariant>
 
-/// Visual constants of the main window. Tones are light white layers over the window backdrop.
+/// Visual constants shared by the custom widgets. Tones are light white layers over the window backdrop.
 namespace ModernStyle {
+inline constexpr const char* ThemeProperty = "modernTheme";
+/// Whether the Modern theme is the current one. The main window looks the same in every theme, the other windows do not.
+inline bool isActive()
+{
+    return QCoreApplication::instance()->property(ThemeProperty).toBool();
+}
+
 inline QColor white(qreal alpha)
 {
     return QColor::fromRgbF(1.0F, 1.0F, 1.0F, static_cast<float>(alpha));
@@ -32,17 +41,18 @@ constexpr int PressInMs = 80;
 constexpr int PressOutMs = 220;
 
 constexpr int HeaderHeight = 56;
-constexpr int SidePanelWidth = 264;
+constexpr int SidePanelWidth = 284;
+constexpr int PageListWidth = 250;
 
 inline const QColor Accent{ 150, 219, 89 };
 inline const QColor OnAccent{ 24, 48, 8 };
 inline const QColor Danger{ 242, 112, 112 };
 
-// layers painted over Mica; the instance area is darker than the side panel
-constexpr qreal ShadeSide = 0.25;
+// layers painted over the blurred backdrop; the content is darker than the side panel
+constexpr qreal ShadeSide = 0.32;
 constexpr qreal ShadeMain = 0.46;
 
-// used where Mica is not available
+// used where the backdrop is not available
 inline const QColor SolidMain{ 32, 32, 32 };
 inline const QColor SolidSide{ 25, 25, 25 };
 }  // namespace ModernStyle

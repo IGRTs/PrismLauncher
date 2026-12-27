@@ -1,0 +1,12 @@
+<RCC>
+    <qresource prefix="/modern">
+        <file>GeistLauncher.ttf</file>
+        <file>check.svg</file>
+        <file>chevron-down-dark.svg</file>
+        <file>chevron-down.svg</file>
+        <file>chevron-up.svg</file>
+        <file>dot.svg</file>
+        <file>partial.svg</file>
+        <file>theme.qss</file>
+    </qresource>
+</RCC>

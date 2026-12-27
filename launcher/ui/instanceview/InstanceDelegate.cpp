@@ -49,6 +49,7 @@
 #include "ui/modern/ModernStyle.h"
 
 namespace {
+constexpr int s_itemWidth = 112;
 constexpr int s_iconSize = 48;
 // space above the icon, and between the icon and the text
 constexpr int s_iconTop = 8;
@@ -144,7 +145,7 @@ static QSize viewItemTextSize(const QStyleOptionViewItem* option)
     textLayout.setTextOption(textOption);
     textLayout.setFont(option->font);
     textLayout.setText(option->text);
-    QRect bounds(0, 0, 100 - 2 * s_labelPadding.left(), 600);
+    QRect bounds(0, 0, s_itemWidth - 2 * s_labelPadding.left(), 600);
     qreal height = 0, widthUsed = 0;
     viewItemTextLayout(textLayout, bounds.width(), height, widthUsed);
     const QSize size(qCeil(widthUsed), qCeil(height));
@@ -238,7 +239,7 @@ QSize ListViewDelegate::sizeHint(const QStyleOptionViewItem& option, const QMode
     QSize szz = viewItemTextSize(&opt);
     height += szz.height();
     // FIXME: maybe the icon items could scale and keep proportions?
-    QSize sz(100, height);
+    QSize sz(s_itemWidth, height);
     return sz;
 }
 

@@ -44,6 +44,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QMainWindow>
 #include <QPushButton>
 #include <QSortFilterProxyModel>
 #include <QStackedLayout>
@@ -53,6 +54,9 @@
 
 #include "settings/SettingsObject.h"
 
+#include "ui/modern/ModernStyle.h"
+#include "ui/modern/Panel.h"
+#include "ui/modern/WindowFrame.h"
 #include "ui/widgets/IconLabel.h"
 
 #include "Application.h"
@@ -97,7 +101,11 @@ PageContainer::PageContainer(BasePageProvider* pageProvider, QString defaultId, 
     m_proxyModel->setSourceModel(m_model);
     m_proxyModel->setFilterCaseSensitivity(Qt::CaseInsensitive);
 
-    m_pageList->setIconSize(QSize(pageIconSize, pageIconSize));
+    if (ModernStyle::isActive()) {
+        m_pageList->setIconSize(QSize(modernPageIconSize, modernPageIconSize));
+    } else {
+        m_pageList->setIconSize(QSize(pageIconSize, pageIconSize));
+    }
     m_pageList->setSelectionMode(QAbstractItemView::SingleSelection);
     m_pageList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_pageList->setSizeAdjustPolicy(QAbstractScrollArea::AdjustToContents);
@@ -158,6 +166,7 @@ void PageContainer::createUI()
 {
     m_pageStack = new QStackedLayout;
     m_pageList = new PageView;
+    m_pageList->setObjectName(QStringLiteral("pageList"));
     m_header = new QLabel();
 
     QFont headerLabelFont = m_header->font();
@@ -168,17 +177,27 @@ void PageContainer::createUI()
     }
     m_header->setFont(headerLabelFont);
 
-    auto* headerHLayout = new QHBoxLayout;
-    headerHLayout->addWidget(m_header);
-    headerHLayout->setContentsMargins(0, 6, 0, 0);
+    m_headerLayout = new QHBoxLayout;
+    m_headerLayout->addWidget(m_header);
+    m_headerLayout->setContentsMargins(0, 6, 0, 0);
 
     m_pageStack->setContentsMargins(0, 0, 0, 0);
     m_pageStack->addWidget(new QWidget(this));
 
+    // QStackedLayout ignores its margins
+    m_stackLayout = new QHBoxLayout;
+    m_stackLayout->setContentsMargins(0, 0, 0, 0);
+    m_stackLayout->addLayout(m_pageStack);
+
+    m_buttonLayout = new QHBoxLayout;
+    m_buttonLayout->setContentsMargins(0, 0, 0, 0);
+
     m_layout = new QGridLayout;
-    m_layout->addLayout(headerHLayout, 0, 1, 1, 1);
+    m_layout->addLayout(m_headerLayout, 0, 1, 1, 1);
     m_layout->addWidget(m_pageList, 0, 0, 3, 1);
-    m_layout->addLayout(m_pageStack, 1, 1, 1, 1);
+    m_layout->addLayout(m_stackLayout, 1, 1, 1, 1);
+    m_layout->addLayout(m_buttonLayout, 2, 1, 1, 1);
+    m_layout->setRowStretch(1, 1);
     m_layout->setColumnStretch(1, 4);
     m_layout->setContentsMargins(0, 0, 0, 0);
     setLayout(m_layout);
@@ -186,9 +205,7 @@ void PageContainer::createUI()
 
 void PageContainer::retranslate()
 {
-    if (m_currentPage) {
-        m_header->setText(m_currentPage->displayName());
-    }
+    updateHeader();
 
     for (auto* page : m_model->pages()) {
         page->retranslate();
@@ -197,17 +214,134 @@ void PageContainer::retranslate()
 
 void PageContainer::addButtons(QWidget* buttons)
 {
-    m_layout->addWidget(buttons, 2, 1, 1, 2);
+    m_buttonLayout->addWidget(buttons);
 }
 
 void PageContainer::addButtons(QLayout* buttons)
 {
-    m_layout->addLayout(buttons, 2, 1, 1, 2);
+    m_buttonLayout->addLayout(buttons);
 }
 
 void PageContainer::useSidebarStyle(bool sidebar)
 {
     m_pageList->setProperty("_kde_side_panel_view", sidebar);
+}
+
+void PageContainer::useWindowFrame(QSize minimumSize)
+{
+    if (!ModernStyle::isActive() || m_frame != nullptr) {
+        return;
+    }
+    m_frame = new WindowFrame(window());
+    window()->setMinimumSize(minimumSize);
+
+    m_contentPanel = new Panel(this);
+    m_contentPanel->lower();
+    WindowFrame::setDragArea(m_contentPanel);
+    m_layout->addWidget(m_contentPanel, 0, 1, 3, 1);
+
+    m_sidePanel = new Panel(this);
+    m_sidePanel->setFixedWidth(ModernStyle::PageListWidth);
+    m_sidePanel->setVisible(!m_pageListHidden);
+    WindowFrame::setDragArea(m_sidePanel);
+    m_layout->removeWidget(m_pageList);
+    m_layout->addWidget(m_sidePanel, 0, 0, 3, 1);
+
+    auto* title = new QLabel(window()->windowTitle(), m_sidePanel);
+    title->setObjectName(QStringLiteral("windowTitle"));
+    title->setTextFormat(Qt::PlainText);
+    title->setWordWrap(true);
+    title->setMinimumHeight(ModernStyle::HeaderHeight);
+    title->setContentsMargins(10, 8, 10, 8);
+    // let the frame handle the mouse
+    title->setAttribute(Qt::WA_TransparentForMouseEvents);
+    connect(window(), &QWidget::windowTitleChanged, title, &QLabel::setText);
+    connect(window(), &QWidget::windowTitleChanged, this, &PageContainer::updateHeader);
+
+    auto* sideLayout = new QVBoxLayout(m_sidePanel);
+    sideLayout->setContentsMargins(12, 0, 12, 12);
+    sideLayout->setSpacing(4);
+    sideLayout->addWidget(title);
+    sideLayout->addWidget(m_pageList, 1);
+
+    // the style sheet sets its font
+    m_header->setObjectName(QStringLiteral("pageTitle"));
+    m_header->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_header->setMinimumHeight(ModernStyle::HeaderHeight);
+    m_header->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_headerLayout->setContentsMargins(22, 0, 12, 0);
+    m_headerLayout->setSpacing(12);
+    if (m_frame->captionButtons() != nullptr) {
+        m_headerLayout->addWidget(m_frame->captionButtons());
+    }
+    m_stackLayout->setContentsMargins(20, 0, 20, 0);
+    m_buttonLayout->setContentsMargins(20, 14, 20, 18);
+    m_layout->setSpacing(0);
+    // inherited by the layout of the buttons
+    m_buttonLayout->setSpacing(8);
+    for (int i = 0; i < m_buttonLayout->count(); i++) {
+        auto* item = m_buttonLayout->itemAt(i);
+        if (item->widget() != nullptr) {
+            item->widget()->setContentsMargins(0, 0, 0, 0);
+        } else if (item->layout() != nullptr) {
+            item->layout()->setContentsMargins(0, 0, 0, 0);
+        }
+    }
+
+    // the spacing around the pages is the same for all of them
+    for (auto* page : m_model->pages()) {
+        auto* widget = dynamic_cast<QWidget*>(page);
+        if (auto* mainWindow = qobject_cast<QMainWindow*>(widget)) {
+            // keep the content away from the tool bar at its right
+            if (mainWindow->centralWidget() != nullptr && mainWindow->centralWidget()->layout() != nullptr) {
+                mainWindow->centralWidget()->layout()->setContentsMargins(0, 0, 12, 0);
+            }
+        } else if (widget->layout() != nullptr) {
+            widget->layout()->setContentsMargins(0, 0, 0, 0);
+        }
+    }
+
+    updateFrameColors();
+    updateHeader();
+    m_frame->attach();
+}
+
+void PageContainer::updateFrameColors()
+{
+    if (m_frame == nullptr) {
+        return;
+    }
+    if (ModernStyle::isActive()) {
+        m_sidePanel->setColor(m_frame->isCustom() ? ModernStyle::black(ModernStyle::ShadeSide) : ModernStyle::SolidSide);
+        // only the page list is translucent
+        m_contentPanel->setColor(ModernStyle::SolidMain);
+        m_frame->setCaptionColor(ModernStyle::white(0.92));
+    } else {
+        // the theme was changed while the window is open
+        m_sidePanel->setColor(palette().color(QPalette::Window));
+        m_contentPanel->setColor(palette().color(QPalette::Window));
+        m_frame->setCaptionColor(palette().color(QPalette::WindowText));
+    }
+}
+
+void PageContainer::hidePageList()
+{
+    m_pageListHidden = true;
+    m_pageList->hide();
+    if (m_sidePanel != nullptr) {
+        m_sidePanel->hide();
+    }
+    updateHeader();
+}
+
+void PageContainer::updateHeader()
+{
+    if (m_frame != nullptr && m_pageListHidden) {
+        // the title is usually above the page list
+        m_header->setText(window()->windowTitle());
+    } else {
+        m_header->setText(m_currentPage != nullptr ? m_currentPage->displayName() : QString());
+    }
 }
 
 void PageContainer::showPage(int row)
@@ -225,11 +359,11 @@ void PageContainer::showPage(int row)
     }
     if (m_currentPage) {
         m_pageStack->setCurrentIndex(m_currentPage->stackIndex);
-        m_header->setText(m_currentPage->displayName());
+        updateHeader();
         m_currentPage->opened();
     } else {
         m_pageStack->setCurrentIndex(0);
-        m_header->setText(QString());
+        updateHeader();
     }
 }
 
@@ -287,6 +421,8 @@ void PageContainer::changeEvent(QEvent* event)
 {
     if (event->type() == QEvent::LanguageChange) {
         retranslate();
+    } else if (event->type() == QEvent::StyleChange || event->type() == QEvent::PaletteChange) {
+        updateFrameColors();
     }
     QWidget::changeEvent(event);
 }

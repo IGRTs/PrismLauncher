@@ -145,6 +145,7 @@ void ResourceDownloadDialog::initializeContainer()
     m_verticalLayout.addWidget(m_container);
 
     m_container->addButtons(&m_buttons);
+    m_container->useWindowFrame({ 1080, 650 });
 
     connect(m_container, &PageContainer::selectedPageChanged, this, &ResourceDownloadDialog::selectedPageChanged);
 }

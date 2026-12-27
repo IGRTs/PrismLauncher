@@ -51,8 +51,24 @@ int main(int argc, char* argv[])
 
     QPixmapCache::setCacheLimit(1024 * 20);
 
+#if defined Q_OS_WIN32
+    // FreeType smooths the text in the same way in the opaque and in the translucent parts of the windows
+    const bool chooseFontEngine = !qEnvironmentVariableIsSet("QT_QPA_PLATFORM");
+    if (chooseFontEngine) {
+        qputenv("QT_QPA_PLATFORM", "windows:fontengine=freetype");
+    }
+#endif
+
     // initialize Qt
     Application app(argc, argv);
+
+#if defined Q_OS_WIN32
+    // only for the launcher, not for the programs that it starts
+    if (chooseFontEngine) {
+        qunsetenv("QT_QPA_PLATFORM");
+    }
+#endif
+
     switch (app.status()) {
         case Application::StartingUp:
         case Application::Initialized: {
@@ -71,6 +87,7 @@ int main(int argc, char* argv[])
             Q_INIT_RESOURCE(flat_white);
 
             Q_INIT_RESOURCE(shaders);
+            Q_INIT_RESOURCE(modern);
             return app.exec();
         }
         case Application::Failed:

@@ -77,7 +77,7 @@ void AccountButton::setAccount(const QString& name, const QByteArray& skinTextur
 QFont AccountButton::nameFont() const
 {
     QFont result = font();
-    result.setPixelSize(13);
+    result.setPointSizeF(9.375);  // 12.5 pixels
     result.setWeight(QFont::DemiBold);
     return result;
 }

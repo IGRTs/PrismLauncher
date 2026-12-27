@@ -41,9 +41,12 @@
 #include "Application.h"
 #include "HintOverrideProxyStyle.h"
 #include "rainbow.h"
+#include "ui/modern/ModernStyle.h"
 
 void ITheme::apply(bool)
 {
+    qApp->setProperty(ModernStyle::ThemeProperty, false);
+
     // a theme may change the font; start from the default one
     static const QFont s_defaultFont = QApplication::font();
     QApplication::setFont(s_defaultFont);

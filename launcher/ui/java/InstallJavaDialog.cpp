@@ -241,6 +241,7 @@ InstallDialog::InstallDialog(const QString& uid, MinecraftInstance* instance, QW
     m_container->addButtons(buttonLayout);
 
     setWindowTitle(dialogTitle());
+    m_container->useWindowFrame({ 930, 520 });
     setWindowModality(Qt::WindowModal);
     resize(840, 480);
 

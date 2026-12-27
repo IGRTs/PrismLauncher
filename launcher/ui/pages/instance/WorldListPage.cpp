@@ -72,6 +72,8 @@
 #include "Application.h"
 #include "DataPackPage.h"
 #include "settings/Setting.h"
+#include "ui/modern/ModernStyle.h"
+#include "ui/modern/WindowFrame.h"
 
 namespace {
 class WorldListProxyModel : public QSortFilterProxyModel {
@@ -293,7 +295,6 @@ void WorldListPage::on_actionData_Packs_triggered()
 
     dialog->resize(static_cast<int>(std::max(0.5 * window()->width(), 400.0)),
                    static_cast<int>(std::max(0.75 * window()->height(), 400.0)));
-    dialog->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("DataPackDownloadGeometry").toByteArray()));
 
     GenericPageProvider provider(dialog->windowTitle());
 
@@ -319,6 +320,11 @@ void WorldListPage::on_actionData_Packs_triggered()
     layout->addWidget(buttonBox);
 
     dialog->setLayout(layout);
+
+    if (ModernStyle::isActive()) {
+        WindowFrame::addTitleBar(dialog);
+    }
+    dialog->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("DataPackDownloadGeometry").toByteArray()));
 
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 

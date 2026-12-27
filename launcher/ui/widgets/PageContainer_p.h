@@ -16,12 +16,64 @@
 #pragma once
 
 #include <QEvent>
+#include <QGuiApplication>
+#include <QHash>
 #include <QListView>
 #include <QScrollBar>
 #include <QStyledItemDelegate>
 
+#include "ui/modern/Glyphs.h"
+#include "ui/modern/ModernStyle.h"
+
 class BasePage;
 const int pageIconSize = 24;
+const int modernPageIconSize = 18;
+
+/// Line icon of a page in the Modern theme, or a null icon if it does not have any
+inline QIcon modernPageIcon(const QString& pageId)
+{
+    static const QHash<QString, QString> s_glyphs{
+        { "accounts", "user" },
+        { "apis", "cloud" },
+        { "appearance-settings", "palette" },
+        { "console", "terminal" },
+        { "coremods", "blocks" },
+        { "custom", "box" },
+        { "datapacks", "database" },
+        { "external-tools", "wrench" },
+        { "gameoptions", "sliders" },
+        { "import", "folder" },
+        { "java-settings", "coffee" },
+        { "language-settings", "languages" },
+        { "launcher-logs", "file" },
+        { "launcher-settings", "sliders" },
+        { "logs", "file" },
+        { "managed_pack", "box" },
+        { "minecraft-settings", "box" },
+        { "mods", "blocks" },
+        { "nilmods", "blocks" },
+        { "notes", "pencil" },
+        { "proxy-settings", "shield" },
+        { "resourcepacks", "image" },
+        { "screenshots", "camera" },
+        { "servers", "server" },
+        { "settings", "sliders" },
+        { "shaderpacks", "sun" },
+        { "texturepacks", "image" },
+        { "vanilla", "box" },
+        { "version", "box" },
+        { "worlds", "globe" },
+    };
+    const auto glyph = s_glyphs.constFind(pageId);
+    if (glyph == s_glyphs.constEnd()) {
+        return {};
+    }
+    const auto pixmap = Glyphs::pixmap(*glyph, modernPageIconSize, Qt::white, qGuiApp->devicePixelRatio());
+    QIcon icon(pixmap);
+    // otherwise the style tints it
+    icon.addPixmap(pixmap, QIcon::Selected);
+    return icon;
+}
 
 class PageViewDelegate : public QStyledItemDelegate {
    public:
@@ -29,7 +81,7 @@ class PageViewDelegate : public QStyledItemDelegate {
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const
     {
         QSize size = QStyledItemDelegate::sizeHint(option, index);
-        size.setHeight(qMax(size.height(), 32));
+        size.setHeight(qMax(size.height(), ModernStyle::isActive() ? 40 : 32));
         return size;
     }
 };
@@ -51,6 +103,10 @@ class PageModel : public QAbstractListModel {
             case Qt::DisplayRole:
                 return m_pages.at(index.row())->displayName();
             case Qt::DecorationRole: {
+                if (ModernStyle::isActive()) {
+                    if (const QIcon modern = modernPageIcon(m_pages.at(index.row())->id()); !modern.isNull())
+                        return modern;
+                }
                 QIcon icon = m_pages.at(index.row())->icon();
                 if (icon.isNull())
                     icon = m_emptyIcon;

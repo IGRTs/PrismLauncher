@@ -129,6 +129,13 @@ ExternalResourcesPage::ExternalResourcesPage(MinecraftInstance* instance, Resour
 
     resizeEnabledColumn();
 
+    // the default width may be too small for the titles; the saved widths are applied after this
+    for (int i = 0; i < resizeModes.count(); ++i) {
+        if (resizeModes[i] == QHeaderView::Interactive) {
+            viewHeader->resizeSection(i, qMax(viewHeader->sectionSize(i), viewHeader->sectionSizeHint(i) + 12));
+        }
+    }
+
     m_model->loadColumns(m_ui->treeView);
     connect(m_ui->filterEdit, &QLineEdit::textChanged, this, &ExternalResourcesPage::filterTextChanged);
     updateActions();

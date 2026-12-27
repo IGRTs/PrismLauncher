@@ -48,7 +48,11 @@ PageDialog::PageDialog(BasePageProvider* pageProvider, QString defaultId, QWidge
     buttons->button(QDialogButtonBox::Cancel)->setText(tr("&Cancel"));
     buttons->button(QDialogButtonBox::Help)->setText(tr("Help"));
     buttons->setContentsMargins(0, 0, 6, 6);
+    // it is not the default button, so that Enter does not close the dialog
+    buttons->button(QDialogButtonBox::Ok)->setProperty("primary", true);
     m_container->addButtons(buttons);
+    // wide enough for every page not to scroll horizontally
+    m_container->useWindowFrame({ 970, 610 });
 
     connect(buttons->button(QDialogButtonBox::Ok), &QPushButton::clicked, this, &PageDialog::accept);
     connect(buttons->button(QDialogButtonBox::Cancel), &QPushButton::clicked, this, &PageDialog::reject);

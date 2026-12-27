@@ -337,7 +337,7 @@ void MainWindow::createInterface()
     statusBar()->hide();
 
     m_frame = new WindowFrame(this);
-    setMinimumSize(700, 580);
+    setMinimumSize(730, 610);
 
     // everything here is drawn over a dark backdrop, whatever the theme is
     QPalette palette = QApplication::palette();
@@ -447,7 +447,7 @@ void MainWindow::createSidePanel()
     m_nameLabel = new EditableLabel(m_sidePanel);
     m_nameLabel->setObjectName(QStringLiteral("nameLabel"));
     QFont nameFont = QApplication::font();
-    nameFont.setPixelSize(20);
+    nameFont.setPointSizeF(14.75);  // 19.7 pixels
     nameFont.setWeight(QFont::DemiBold);
     m_nameLabel->setTextFont(nameFont);
     m_nameLabel->setText(tr("No Instance Selected"));
@@ -545,7 +545,7 @@ void MainWindow::createSidePanel()
         auto* button = new ModernButton(tile.glyph, m_sidePanel);
         button->bindAction(tile.action);
         button->setPopupMode(tile.menu ? QToolButton::InstantPopup : QToolButton::DelayedPopup);
-        button->setTileSize({ 69, 45 });
+        button->setTileSize({ 76, 46 });
         button->setRadius(14);
         button->setGlyphSize(20);
         button->setGlyphColor(tile.action == ui->actionDeleteInstance ? ModernStyle::Danger : ModernStyle::Accent);
@@ -561,7 +561,7 @@ void MainWindow::createSidePanel()
     m_infoLabel->setAlignment(Qt::AlignRight);
     m_infoLabel->setWordWrap(true);
     QFont infoFont = QApplication::font();
-    infoFont.setPixelSize(12);
+    infoFont.setPointSizeF(8.7);  // 11.6 pixels
     m_infoLabel->setFont(infoFont);
     layout->addWidget(m_infoLabel);
 
@@ -622,14 +622,6 @@ void MainWindow::updateInfoLabel()
         lines << tr("Total playtime: %1").arg(Time::prettifyDuration(totalPlayTime, withoutDays));
     }
     m_infoLabel->setText(QStringLiteral("<div style='color:#9a9a9a; line-height:135%;'>%1</div>").arg(lines.join("<br>")));
-}
-
-bool MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result)
-{
-    if (m_frame != nullptr && m_frame->nativeEvent(message, result)) {
-        return true;
-    }
-    return QMainWindow::nativeEvent(eventType, message, result);
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable

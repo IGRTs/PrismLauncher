@@ -48,6 +48,7 @@
 
 #include "Application.h"
 #include "minecraft/PackProfile.h"
+#include "ui/modern/ModernStyle.h"
 
 namespace {
 
@@ -116,6 +117,11 @@ ModFilterWidget::ModFilterWidget(MinecraftInstance* instance, bool extended, con
     : m_ui(new Ui::ModFilterWidget), m_instance(instance), m_filter(new Filter()), m_versionsProxy(new VersionProxyModel(this))
 {
     m_ui->setupUi(this);
+    if (ModernStyle::isActive()) {
+        // its controls are larger
+        setMinimumWidth(330);
+        setMaximumWidth(360);
+    }
 
     m_versionsProxy->setFilter(BaseVersionList::TypeRole, Filters::equals("release"));
 

@@ -143,7 +143,7 @@ void ModernButton::setFramePressed(bool pressed)
 QFont ModernButton::captionFont() const
 {
     QFont result = font();
-    result.setPixelSize(11);
+    result.setPointSizeF(8);  // 10.7 pixels
     return result;
 }
 
