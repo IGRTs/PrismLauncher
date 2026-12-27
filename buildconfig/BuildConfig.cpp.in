@@ -103,6 +103,9 @@ Config::Config()
     } else {
         VERSION_CHANNEL = "unknown";
     }
+    if (const QString channel = "@Launcher_VERSION_CHANNEL@"; !channel.isEmpty()) {
+        VERSION_CHANNEL = channel;
+    }
 
     NEWS_RSS_URL = "@Launcher_NEWS_RSS_URL@";
     NEWS_OPEN_URL = "@Launcher_NEWS_OPEN_URL@";
