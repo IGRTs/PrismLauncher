@@ -468,6 +468,17 @@ QToolBarExtension {
 }
 
 /* others */
+/* the versions, beside the description of a project */
+QFrame#versionsPanel {
+    background: rgba(255, 255, 255, 9);
+    border: 1px solid rgba(255, 255, 255, 15);
+    border-radius: 14px;
+}
+QListView#versionList {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
 QSplitter::handle {
     background: transparent;
 }

@@ -946,6 +946,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/modplatform/CustomPage.h
 
     ui/pages/modplatform/ResourcePage.cpp
+    ui/pages/modplatform/VersionList.cpp
+    ui/pages/modplatform/VersionList.h
     ui/pages/modplatform/ResourcePage.h
     ui/pages/modplatform/ResourceModel.cpp
     ui/pages/modplatform/ResourceModel.h
@@ -1176,6 +1178,8 @@ SET(LAUNCHER_SOURCES
     ui/modern/ScrollBarFader.h
     ui/modern/SmoothScroll.cpp
     ui/modern/SmoothScroll.h
+    ui/modern/VersionBadge.cpp
+    ui/modern/VersionBadge.h
     ui/modern/WindowFrame.cpp
     ui/modern/WindowFrame.h
 

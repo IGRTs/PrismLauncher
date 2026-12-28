@@ -20,6 +20,12 @@ class ResourcePage;
 
 class BaseInstance;
 
+class ProjectDescriptionPage;
+class QDialogButtonBox;
+class QLabel;
+class QPushButton;
+class VersionList;
+
 namespace ResourceDownload {
 
 class ResourceDownloadDialog;
@@ -82,6 +88,8 @@ class ResourcePage : public QWidget, public BasePage {
     auto getModel() const -> ResourceModel* { return m_model; }
 
     bool inProjectMode() const { return m_projectMode; }
+    /// The buttons of the project mode, which replace the ones of the dialog
+    QDialogButtonBox* projectButtons() const { return m_projectButtons; }
 
    protected:
     ResourcePage(ResourceDownloadDialog* parent,
@@ -153,7 +161,25 @@ class ResourcePage : public QWidget, public BasePage {
     ResourceProviderData m_provider;
 
    private:
+    /// The versions at the right, instead of the combo box, and the changelog of the selected one below the description
+    void createVersionPanels();
+    void updateVersionPanels();
+    void loadChangelog();
+    void showChangelog(const QString& text);
+
     bool m_suppressInitialSearch = false;
+
+    // only in project mode
+    VersionList* m_versionList = nullptr;
+    QWidget* m_changelogPanel = nullptr;
+    QLabel* m_changelogVersions = nullptr;
+    ProjectDescriptionPage* m_changelog = nullptr;
+    QPushButton* m_installButton = nullptr;
+    QDialogButtonBox* m_projectButtons = nullptr;
+    /// Waits a little, because the selection may go through several versions
+    QTimer m_changelogTimer;
+    QHash<QString, QString> m_changelogs;
+    Task::Ptr m_changelogJob;
 };
 
 }  // namespace ResourceDownload

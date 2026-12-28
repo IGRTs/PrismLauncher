@@ -30,14 +30,13 @@
 #include "net/ApiRequest.h"
 #include "net/HttpMetaCache.h"
 #include "ui/modern/Glyphs.h"
-#include "ui/modern/ModernStyle.h"
+#include "ui/modern/VersionBadge.h"
 
 namespace {
 constexpr int s_rowHeight = 48;
 constexpr int s_iconSize = 30;
 constexpr int s_checkSize = 18;
 constexpr int s_margin = 10;
-constexpr int s_badgeSize = 22;
 constexpr int s_buttonHeight = 30;
 
 QColor faded(QColor color, qreal alpha)
@@ -53,20 +52,6 @@ void paintGlyph(QPainter& painter, const QString& name, int size, const QPointF&
     painter.setOpacity(painter.opacity() * strength);
     painter.drawPixmap(center - QPointF(size, size) / 2, Glyphs::pixmap(name, size, color, painter.device()->devicePixelRatioF()));
     painter.restore();
-}
-
-QColor typeColor(ModPlatform::IndexedVersionType type)
-{
-    switch (type.value()) {
-        case ModPlatform::IndexedVersionType::Release:
-            return { 74, 200, 120 };
-        case ModPlatform::IndexedVersionType::Beta:
-            return { 240, 160, 80 };
-        case ModPlatform::IndexedVersionType::Alpha:
-            return ModernStyle::Danger;
-        default:
-            return { 150, 150, 150 };
-    }
 }
 }  // namespace
 
@@ -405,17 +390,8 @@ void ResourceUpdateList::paintNewVersion(QPainter& painter, const QRect& cell, c
     QRectF rest = QRectF(cell).adjusted(4, 0, -8, 0);
     const auto type = entry.update.newVersionType;
     if (type.has_value() && type->isValid()) {
-        const QRectF badge(rest.left(), cell.center().y() - s_badgeSize / 2.0 + 0.5, s_badgeSize, s_badgeSize);
-        const QColor color = typeColor(*type);
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(faded(color, 0.2));
-        painter.drawEllipse(badge);
-        QFont letter = font();
-        letter.setWeight(QFont::Bold);
-        letter.setPointSizeF(letter.pointSizeF() * 0.88);
-        painter.setFont(letter);
-        painter.setPen(color);
-        painter.drawText(badge, Qt::AlignCenter, type->toString().left(1));
+        const QRectF badge(rest.left(), cell.center().y() - VersionBadge::Size / 2.0 + 0.5, VersionBadge::Size, VersionBadge::Size);
+        VersionBadge::paint(painter, badge, *type, font());
         rest.setLeft(badge.right() + 8);
     }
     painter.setFont(font());

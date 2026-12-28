@@ -44,7 +44,11 @@
 #include <StringUtils.h>
 #include <QDesktopServices>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPushButton>
+#include <QSplitter>
 #include <algorithm>
 #include <utility>
 
@@ -53,8 +57,14 @@
 #include "Application.h"
 #include "Json.h"
 #include "ui/dialogs/ResourceDownloadDialog.h"
+#include "ui/modern/Glyphs.h"
 #include "ui/pages/modplatform/ResourceModel.h"
+#include "ui/pages/modplatform/VersionList.h"
 #include "ui/widgets/ProjectItem.h"
+
+#include "BuildConfig.h"
+#include "net/ApiRequest.h"
+#include "net/NetJob.h"
 
 namespace ResourceDownload {
 
@@ -73,6 +83,46 @@ QString versionText(const ModPlatform::IndexedVersion& version, const QVariant& 
     }
     return text;
 }
+
+/// Both names without what they have in common at the end, like the loader and the version of the game
+std::pair<QString, QString> differentParts(const QString& a, const QString& b)
+{
+    qsizetype common = 0;
+    qsizetype cut = 0;
+    while (common < std::min(a.size(), b.size()) - 1 && a[a.size() - 1 - common] == b[b.size() - 1 - common]) {
+        ++common;
+        if (const QChar c = a[a.size() - common]; c == '-' || c == '+') {
+            cut = common;
+        }
+    }
+    return cut == a.size() || cut == b.size() ? std::pair{ a, b } : std::pair{ a.chopped(cut), b.chopped(cut) };
+}
+
+/// Shows where it can be dragged
+class GripHandle : public QSplitterHandle {
+   public:
+    explicit GripHandle(QSplitter* parent) : QSplitterHandle(Qt::Vertical, parent) { setAttribute(Qt::WA_Hover); }
+
+   protected:
+    void paintEvent([[maybe_unused]] QPaintEvent* event) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        QColor color = palette().color(QPalette::Text);
+        color.setAlphaF(underMouse() ? 0.5F : 0.2F);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        painter.drawRoundedRect(QRectF((width() - 36) / 2.0, (height() - 3) / 2.0, 36, 3), 1.5, 1.5);
+    }
+};
+
+class GripSplitter : public QSplitter {
+   public:
+    explicit GripSplitter(QWidget* parent) : QSplitter(Qt::Vertical, parent) {}
+
+   protected:
+    QSplitterHandle* createHandle() override { return new GripHandle(this); }
+};
 }  // namespace
 
 ResourcePage::ResourcePage(ResourceDownloadDialog* parent,
@@ -125,6 +175,12 @@ ResourcePage::ResourcePage(ResourceDownloadDialog* parent,
 
 ResourcePage::~ResourcePage()
 {
+    if (m_changelogJob) {
+        m_changelogJob->disconnect(this);
+        if (m_changelogJob->isRunning()) {
+            m_changelogJob->abort();
+        }
+    }
     delete m_ui;
     delete m_model;
 }
@@ -418,6 +474,17 @@ void ResourcePage::versionListUpdated(const QModelIndex& index)
                 m_ui->versionSelectionBox->setCurrentIndex(m_ui->versionSelectionBox->count() - 1);
             }
 
+            if (m_projectMode) {
+                // nothing changes until another version is chosen
+                for (int i = 0; i < m_ui->versionSelectionBox->count(); i++) {
+                    const auto& version = currentPack->versions[m_ui->versionSelectionBox->itemData(i).toInt()];
+                    if (installedVersion.isValid() && version.fileId == installedVersion) {
+                        m_ui->versionSelectionBox->setCurrentIndex(i);
+                        break;
+                    }
+                }
+            }
+
             restoreSelectedVersion(currentPack);
         }
         if (m_ui->versionSelectionBox->count() == 0) {
@@ -426,6 +493,7 @@ void ResourcePage::versionListUpdated(const QModelIndex& index)
         }
 
         m_selectedVersionIndex = m_ui->versionSelectionBox->currentData().toInt();
+        updateVersionPanels();
 
         if (m_enableQueue.contains(index.row())) {
             m_enableQueue.remove(index.row());
@@ -637,6 +705,7 @@ void ResourcePage::openProject(const QVariant& projectID)
     okBtn->setDefault(true);
     okBtn->setAutoDefault(true);
     okBtn->setText(tr("Reinstall"));
+    m_installButton = okBtn;
     okBtn->setShortcut(tr("Ctrl+Return"));
     okBtn->setEnabled(false);
 
@@ -651,10 +720,10 @@ void ResourcePage::openProject(const QVariant& projectID)
     });
 
     connect(cancelBtn, &QPushButton::clicked, m_parentDialog, &ResourceDownloadDialog::reject);
-    m_ui->gridLayout_4->addWidget(buttonBox, 1, 2);
+    m_projectButtons = buttonBox;
 
-    connect(m_ui->versionSelectionBox, &QComboBox::currentIndexChanged, this,
-            [this, okBtn](int index) { okBtn->setEnabled(m_ui->versionSelectionBox->itemData(index).toInt() >= 0); });
+    createVersionPanels();
+    connect(m_ui->versionSelectionBox, &QComboBox::currentIndexChanged, this, &ResourcePage::updateVersionPanels);
 
     auto jump = [this] {
         if (m_model->rowCount({}) > 0) {
@@ -671,6 +740,169 @@ void ResourcePage::openProject(const QVariant& projectID)
         connect(m_model->activeSearchJob().get(), &Task::finished, this, jump);
     } else {
         jump();
+    }
+}
+
+void ResourcePage::createVersionPanels()
+{
+    m_ui->label->hide();
+    m_ui->versionSelectionBox->hide();
+
+    // changelog
+    m_changelogPanel = new QWidget(this);
+    QFont titleFont = font();
+    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.12);
+    titleFont.setWeight(QFont::DemiBold);
+    auto* changelogTitle = new QLabel(tr("What changes"), m_changelogPanel);
+    changelogTitle->setFont(titleFont);
+    m_changelogVersions = new QLabel(m_changelogPanel);
+    m_changelogVersions->setTextFormat(Qt::RichText);
+    m_changelogVersions->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    // long names must not widen the window
+    m_changelogVersions->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_changelog = new ProjectDescriptionPage(m_changelogPanel);
+    m_changelog->setOpenLinks(false);
+    m_changelog->setMetaEntry(metaEntryBase());
+    connect(m_changelog, &QTextBrowser::anchorClicked, this, &ResourcePage::openUrl);
+    auto* changelogLayout = new QVBoxLayout(m_changelogPanel);
+    changelogLayout->setContentsMargins(0, 0, 0, 0);
+    auto* changelogHeader = new QHBoxLayout();
+    changelogHeader->setContentsMargins(2, 2, 2, 2);
+    changelogHeader->setSpacing(12);
+    changelogHeader->addWidget(changelogTitle);
+    changelogHeader->addWidget(m_changelogVersions, 1);
+    changelogLayout->addLayout(changelogHeader);
+    changelogLayout->addWidget(m_changelog, 1);
+    m_changelogPanel->hide();
+
+    m_changelogTimer.setSingleShot(true);
+    m_changelogTimer.setInterval(150);
+    connect(&m_changelogTimer, &QTimer::timeout, this, &ResourcePage::loadChangelog);
+
+    auto* texts = new GripSplitter(this);
+    texts->setChildrenCollapsible(false);
+    texts->addWidget(m_ui->packDescription);
+    texts->addWidget(m_changelogPanel);
+    texts->setStretchFactor(0, 20);
+    texts->setStretchFactor(1, 27);
+
+    // versions
+    auto* versionsPanel = new QFrame(this);
+    versionsPanel->setObjectName(QStringLiteral("versionsPanel"));
+    auto* versionsTitle = new QLabel(tr("Versions"), versionsPanel);
+    versionsTitle->setFont(titleFont);
+    m_versionList = new VersionList(
+        m_ui->versionSelectionBox,
+        [this](int number) -> const ModPlatform::IndexedVersion* {
+            const auto pack = getCurrentPack();
+            return pack && number >= 0 && number < pack->versions.size() ? &pack->versions.at(number) : nullptr;
+        },
+        versionsPanel);
+    m_versionList->setObjectName(QStringLiteral("versionList"));
+    m_ui->resourceFilterButton->setText(QLatin1Char(' ') + tr("Filters"));
+    m_ui->resourceFilterButton->setIconSize({ 15, 15 });
+    // it would look like the button that installs
+    m_ui->resourceFilterButton->setAutoDefault(false);
+    m_ui->resourceFilterButton->setIcon(
+        Glyphs::pixmap(QStringLiteral("sliders"), 15, palette().color(QPalette::ButtonText), devicePixelRatioF()));
+    auto* versionsHeader = new QHBoxLayout();
+    versionsHeader->setContentsMargins(8, 0, 0, 0);
+    versionsHeader->addWidget(versionsTitle, 1);
+    versionsHeader->addWidget(m_ui->resourceFilterButton);
+    auto* versionsLayout = new QVBoxLayout(versionsPanel);
+    versionsLayout->setContentsMargins(8, 8, 8, 8);
+    versionsLayout->addLayout(versionsHeader);
+    versionsLayout->addWidget(m_versionList, 1);
+    versionsPanel->setMinimumWidth(324);
+
+    m_ui->splitter->addWidget(texts);
+    m_ui->splitter->addWidget(versionsPanel);
+    const int last = m_ui->splitter->count() - 1;
+    for (int i = 0; i < last; ++i) {
+        m_ui->splitter->setStretchFactor(i, i == last - 1 ? 1 : 0);
+    }
+    m_ui->splitter->setStretchFactor(last, 0);
+    m_versionList->setFocus();
+}
+
+void ResourcePage::updateVersionPanels()
+{
+    if (m_versionList == nullptr) {
+        return;
+    }
+    const auto pack = getCurrentPack();
+    const int number = m_ui->versionSelectionBox->currentIndex() >= 0 ? m_ui->versionSelectionBox->currentData().toInt() : -1;
+    const bool valid = pack && number >= 0 && number < pack->versions.size();
+    const QVariant installed = pack ? m_model->getInstalledPackVersion(pack) : QVariant();
+    m_versionList->setInstalledVersion(installed);
+    m_installButton->setEnabled(valid);
+
+    const bool different = valid && pack->versions[number].fileId != installed;
+    m_installButton->setText(different ? tr("Change version") : tr("Reinstall"));
+    m_changelogPanel->setVisible(different);
+    m_changelogTimer.stop();
+    if (different) {
+        const auto& version = pack->versions[number];
+        QString change = QStringLiteral("<b>%1</b>").arg(VersionList::shortName(version).toHtmlEscaped());
+        for (const auto& other : std::as_const(pack->versions)) {
+            if (installed.isValid() && other.fileId == installed) {
+                const auto [from, to] = differentParts(VersionList::shortName(other), VersionList::shortName(version));
+                change = QStringLiteral("%1 \u2192 <b>%2</b>").arg(from.toHtmlEscaped(), to.toHtmlEscaped());
+                break;
+            }
+        }
+        m_changelogVersions->setText(change);
+        if (const auto known = m_changelogs.constFind(version.fileId.toString()); known != m_changelogs.constEnd()) {
+            showChangelog(known.value());
+        } else {
+            m_changelog->flush();
+            m_changelog->setPlainText(tr("Loading..."));
+            m_changelogTimer.start();
+        }
+    }
+}
+
+void ResourcePage::loadChangelog()
+{
+    const auto pack = getCurrentPack();
+    if (!pack || m_selectedVersionIndex < 0 || m_selectedVersionIndex >= pack->versions.size()) {
+        return;
+    }
+    const QString id = pack->versions[m_selectedVersionIndex].fileId.toString();
+    const bool modrinth = pack->provider == ModPlatform::ResourceProvider::MODRINTH;
+    const QString address =
+        modrinth ? QStringLiteral("%1/version/%2").arg(BuildConfig.MODRINTH_PROD_URL, id)
+                 : QStringLiteral("%1/mods/%2/files/%3/changelog").arg(BuildConfig.FLAME_BASE_URL, pack->addonId.toString(), id);
+
+    if (m_changelogJob) {
+        // what it was going to show is not selected anymore
+        m_changelogJob->disconnect(this);
+        if (m_changelogJob->isRunning()) {
+            m_changelogJob->abort();
+        }
+    }
+    auto job = makeShared<NetJob>("Version changelog", APPLICATION->network());
+    job->setAskRetry(false);
+    auto [action, response] = Net::ApiRequest::makeByteArray(QUrl(address));
+    job->addNetAction(action);
+    connect(job.get(), &Task::succeeded, this, [this, id, modrinth, response] {
+        const auto answer = QJsonDocument::fromJson(*response).object();
+        const QString text = answer[modrinth ? "changelog" : "data"].toString();
+        m_changelogs.insert(id, modrinth && !text.isEmpty() ? markdownToHTML(text.toUtf8()) : text);
+        showChangelog(m_changelogs.value(id));
+    });
+    connect(job.get(), &Task::failed, this, [this] { m_changelog->setPlainText(tr("Could not load the changelog.")); });
+    m_changelogJob = job;
+    job->start();
+}
+
+void ResourcePage::showChangelog(const QString& text)
+{
+    m_changelog->flush();
+    if (text.trimmed().isEmpty()) {
+        m_changelog->setPlainText(tr("The author did not write a changelog for this version."));
+    } else {
+        m_changelog->setHtml(StringUtils::htmlListPatch(text));
     }
 }
 

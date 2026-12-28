@@ -785,4 +785,53 @@
         <translation>Restaurar padrões</translation>
     </message>
 </context>
+<context>
+    <name>VersionList</name>
+    <message>
+        <source>Installed</source>
+        <translation>Instalada</translation>
+    </message>
+</context>
+<context>
+    <name>ResourceDownload::ResourcePage</name>
+    <message>
+        <source>Reinstall</source>
+        <translation>Reinstalar</translation>
+    </message>
+    <message>
+        <source>Versions</source>
+        <translation>Versões</translation>
+    </message>
+    <message>
+        <source>Change version</source>
+        <translation>Trocar versão</translation>
+    </message>
+    <message>
+        <source>What changes</source>
+        <translation>O que muda</translation>
+    </message>
+    <message>
+        <source>Filters</source>
+        <translation>Filtros</translation>
+    </message>
+    <message>
+        <source>Loading...</source>
+        <translation>Carregando...</translation>
+    </message>
+    <message>
+        <source>Could not load the changelog.</source>
+        <translation>Não foi possível carregar o registro de alterações.</translation>
+    </message>
+    <message>
+        <source>The author did not write a changelog for this version.</source>
+        <translation>O autor não escreveu um registro de alterações para esta versão.</translation>
+    </message>
+</context>
+<context>
+    <name>ModFilterWidget</name>
+    <message>
+        <source>Allow selecting non-release versions</source>
+        <translation>Permitir alfas e betas</translation>
+    </message>
+</context>
 </TS>

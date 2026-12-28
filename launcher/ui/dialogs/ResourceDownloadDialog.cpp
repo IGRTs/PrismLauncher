@@ -354,6 +354,7 @@ void ResourceDownloadDialog::setResourceMetadata(const std::shared_ptr<Metadata:
     m_buttons.hide();
     auto* page = selectedPage();
     page->openProject(meta->projectId);
+    m_container->addButtons(page->projectButtons());
 }
 
 GetModDependenciesTask::Ptr ResourceDownloadDialog::getModDependenciesTask()
