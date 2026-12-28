@@ -79,6 +79,7 @@
 #include "ui/dialogs/CustomMessageBox.h"
 
 #include "ui/modern/ModernStyle.h"
+#include "ui/modern/DialogButtonWidths.h"
 #include "ui/modern/SmoothScroll.h"
 #include "ui/pagedialog/PageDialog.h"
 
@@ -839,6 +840,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("MainWindowGeometry", "");
 
         m_settings->registerSetting("ConsoleWindowState", "");
+        m_settings->registerSetting("InfoFrameHeight", 150);
         m_settings->registerSetting("ConsoleWindowGeometry", "");
         m_settings->registerSetting("GalleryWindowGeometry", "");
 
@@ -1238,6 +1240,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         installEventFilter(new ToolTipFilter);
     }
     installEventFilter(new SmoothScroll(this));
+    installEventFilter(new DialogButtonWidths(this));
 
     // settings from the original launcher have another theme selected, which would only style a part of the windows of this one.
     // Only done once, so that another theme can still be chosen afterwards.

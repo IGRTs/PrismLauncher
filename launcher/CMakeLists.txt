@@ -1159,6 +1159,8 @@ SET(LAUNCHER_SOURCES
     # GUI - main window controls
     ui/modern/AccountButton.cpp
     ui/modern/AccountButton.h
+    ui/modern/DialogButtonWidths.cpp
+    ui/modern/DialogButtonWidths.h
     ui/modern/Glyphs.cpp
     ui/modern/Glyphs.h
     ui/modern/ModernButton.cpp

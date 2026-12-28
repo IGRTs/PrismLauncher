@@ -68,12 +68,21 @@ class InfoFrame : public QFrame {
 
     static QString renderColorCodes(QString input);
 
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+
    public slots:
     void descriptionEllipsisHandler(QString link);
     void licenseEllipsisHandler(QString link);
     void boxClosed(int result);
 
+   protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
+
    private:
+    void setWantedHeight(int height);
     void updateHiddenState();
     void resetScroll();
 
@@ -82,4 +91,10 @@ class InfoFrame : public QFrame {
     QString m_description;
     QString m_license;
     class QMessageBox* m_current_box = nullptr;
+
+    /// At the top edge, changes the height
+    QWidget* m_grip;
+    int m_wantedHeight = 0;
+    /// From the mouse to the height that it asks for
+    int m_dragOffset = 0;
 };

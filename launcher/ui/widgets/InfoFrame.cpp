@@ -41,10 +41,21 @@
 #include <QTextDocument>
 #include <QToolTip>
 
+#include <QMouseEvent>
+#include <QPainter>
+
+#include "Application.h"
 #include "InfoFrame.h"
+#include "settings/SettingsObject.h"
 #include "ui_InfoFrame.h"
 
 #include "ui/dialogs/CustomMessageBox.h"
+
+namespace {
+constexpr int s_gripHeight = 12;
+constexpr int s_minimumHeight = 72;
+constexpr const char* s_heightSetting = "InfoFrameHeight";
+}  // namespace
 
 void setupLinkToolTip(QLabel* label)
 {
@@ -58,6 +69,7 @@ void setupLinkToolTip(QLabel* label)
 InfoFrame::InfoFrame(QWidget* parent) : QFrame(parent), ui(new Ui::InfoFrame)
 {
     ui->setupUi(this);
+    ui->iconLabel->setHidden(true);
     ui->descriptionLabel->setHidden(true);
     ui->nameLabel->setHidden(true);
     ui->licenseLabel->setHidden(true);
@@ -69,6 +81,85 @@ InfoFrame::InfoFrame(QWidget* parent) : QFrame(parent), ui(new Ui::InfoFrame)
     setupLinkToolTip(ui->licenseLabel);
     setupLinkToolTip(ui->issueTrackerLabel);
     updateHiddenState();
+
+    m_grip = new QWidget(this);
+    m_grip->setCursor(Qt::SizeVerCursor);
+    m_grip->setToolTip(tr("Drag to resize"));
+    m_grip->setAttribute(Qt::WA_Hover);
+    m_grip->installEventFilter(this);
+    m_wantedHeight = APPLICATION->settings()->get(s_heightSetting).toInt();
+}
+
+QSize InfoFrame::minimumSizeHint() const
+{
+    return { QFrame::minimumSizeHint().width(), s_minimumHeight };
+}
+
+QSize InfoFrame::sizeHint() const
+{
+    return { QFrame::sizeHint().width(), qMax(m_wantedHeight, s_minimumHeight) };
+}
+
+void InfoFrame::setWantedHeight(int height)
+{
+    // something of the list above has to be left
+    const int available = parentWidget() != nullptr ? parentWidget()->height() * 7 / 10 : height;
+    m_wantedHeight = qMax(qMin(height, available), s_minimumHeight);
+    updateGeometry();
+}
+
+void InfoFrame::showEvent(QShowEvent* event)
+{
+    // it may have been changed in another page
+    m_wantedHeight = APPLICATION->settings()->get(s_heightSetting).toInt();
+    updateGeometry();
+    QFrame::showEvent(event);
+}
+
+void InfoFrame::resizeEvent(QResizeEvent* event)
+{
+    QFrame::resizeEvent(event);
+    m_grip->setGeometry(0, 0, width(), s_gripHeight);
+    m_grip->raise();
+}
+
+bool InfoFrame::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched != m_grip) {
+        return QFrame::eventFilter(watched, event);
+    }
+    const auto mouse = [event] { return static_cast<QMouseEvent*>(event); };
+    switch (event->type()) {
+        case QEvent::MouseButtonPress:
+            m_dragOffset = height() + mouse()->globalPosition().toPoint().y();
+            return true;
+        case QEvent::MouseMove:
+            if (mouse()->buttons().testFlag(Qt::LeftButton)) {
+                setWantedHeight(m_dragOffset - mouse()->globalPosition().toPoint().y());
+            }
+            return true;
+        case QEvent::MouseButtonRelease:
+            APPLICATION->settings()->set(s_heightSetting, m_wantedHeight);
+            m_grip->update();
+            return true;
+        case QEvent::MouseButtonDblClick:
+            APPLICATION->settings()->reset(s_heightSetting);
+            m_dragOffset = 0;
+            setWantedHeight(APPLICATION->settings()->get(s_heightSetting).toInt());
+            return true;
+        case QEvent::Paint: {
+            QPainter painter(m_grip);
+            painter.setRenderHint(QPainter::Antialiasing);
+            QColor color = palette().color(QPalette::Text);
+            color.setAlphaF(m_grip->underMouse() ? 0.5F : 0.2F);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(color);
+            painter.drawRoundedRect(QRectF((m_grip->width() - 36) / 2.0, 5, 36, 3), 1.5, 1.5);
+            return true;
+        }
+        default:
+            return false;
+    }
 }
 
 InfoFrame::~InfoFrame()
