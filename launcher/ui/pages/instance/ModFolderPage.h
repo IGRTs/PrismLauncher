@@ -60,9 +60,6 @@ class ModFolderPage : public ExternalResourcesPage {
 
     virtual bool shouldDisplay() const override;
 
-   public slots:
-    void updateFrame(const QModelIndex& current) override;
-
    private slots:
     void removeItems(const QItemSelection& selection) override;
 
@@ -74,6 +71,9 @@ class ModFolderPage : public ExternalResourcesPage {
     void changeModVersion();
 
    protected:
+    CardDelegate::Card card(Resource& resource) const override;
+    DetailsPanel::Details details(Resource& resource) const override;
+
     ModFolderModel* m_model;
     QPointer<ResourceDownload::ResourceDownloadDialog> m_downloadDialog;
 };

@@ -9,5 +9,6 @@ class BasePageContainer {
     virtual BasePage* selectedPage() const = 0;
     virtual BasePage* getPage(QString pageId) { return nullptr; };
     virtual void refreshContainer() = 0;
+    virtual void refreshHeader() {}
     virtual bool requestClose() = 0;
 };

@@ -1161,8 +1161,16 @@ SET(LAUNCHER_SOURCES
     # GUI - main window controls
     ui/modern/AccountButton.cpp
     ui/modern/AccountButton.h
+    ui/modern/CardDelegate.cpp
+    ui/modern/CardDelegate.h
+    ui/modern/DetailsPanel.cpp
+    ui/modern/DetailsPanel.h
     ui/modern/DialogButtonWidths.cpp
     ui/modern/DialogButtonWidths.h
+    ui/modern/FlowLayout.cpp
+    ui/modern/FlowLayout.h
+    ui/modern/GlyphButton.cpp
+    ui/modern/GlyphButton.h
     ui/modern/Glyphs.cpp
     ui/modern/Glyphs.h
     ui/modern/ModernButton.cpp
@@ -1178,6 +1186,8 @@ SET(LAUNCHER_SOURCES
     ui/modern/ScrollBarFader.h
     ui/modern/SmoothScroll.cpp
     ui/modern/SmoothScroll.h
+    ui/modern/SortBar.cpp
+    ui/modern/SortBar.h
     ui/modern/VersionBadge.cpp
     ui/modern/VersionBadge.h
     ui/modern/WindowFrame.cpp

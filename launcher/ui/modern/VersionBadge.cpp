@@ -13,8 +13,7 @@
 
 #include "ModernStyle.h"
 
-namespace {
-QColor typeColor(const ModPlatform::IndexedVersionType& type)
+QColor VersionBadge::color(const ModPlatform::IndexedVersionType& type)
 {
     switch (type.value()) {
         case ModPlatform::IndexedVersionType::Release:
@@ -27,11 +26,10 @@ QColor typeColor(const ModPlatform::IndexedVersionType& type)
             return { 150, 150, 150 };
     }
 }
-}  // namespace
 
 void VersionBadge::paint(QPainter& painter, const QRectF& circle, const ModPlatform::IndexedVersionType& type, const QFont& font)
 {
-    const QColor color = typeColor(type);
+    const QColor color = VersionBadge::color(type);
     QColor background = color;
     background.setAlphaF(0.2F);
     painter.setPen(Qt::NoPen);

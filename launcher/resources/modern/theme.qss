@@ -158,6 +158,11 @@ QComboBox {
     combobox-popup: 0;
     padding-right: 26px;
 }
+QWidget QLineEdit QToolButton, QWidget QLineEdit QToolButton:hover, QWidget QLineEdit QToolButton:pressed {
+    background: transparent;
+    min-height: 0;
+    padding: 0;
+}
 QComboBox QLineEdit, QSpinBox QLineEdit, QDoubleSpinBox QLineEdit {
     background: transparent;
     border: none;
@@ -473,6 +478,49 @@ QFrame#versionsPanel {
     background: rgba(255, 255, 255, 9);
     border: 1px solid rgba(255, 255, 255, 15);
     border-radius: 14px;
+}
+QFrame#detailsPanel, QFrame#listPanel {
+    background: rgba(255, 255, 255, 9);
+    border: 1px solid rgba(255, 255, 255, 15);
+    border-radius: 14px;
+}
+QFrame#detailsPanel QScrollArea, QFrame#detailsPanel QScrollArea > QWidget > QWidget {
+    background: transparent;
+    border: none;
+}
+QFrame#detailsLine {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    max-height: 1px;
+    min-height: 1px;
+}
+QLabel#detailsTitle {
+    font-size: 11.5pt;
+    font-weight: 600;
+}
+QTreeView[cards="true"] {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+QTreeView[cards="true"]::item, QTreeView[cards="true"]::item:hover, QTreeView[cards="true"]::item:selected {
+    background: transparent;
+}
+GlyphButton[toolButtonStyle="0"] {
+    padding: 6px 8px;
+}
+SortBar QToolButton {
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.65);
+    min-height: 18px;
+    padding: 5px 6px;
+}
+SortBar QToolButton:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+SortBar QToolButton:checked {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: white;
 }
 QListView#versionList {
     background: transparent;

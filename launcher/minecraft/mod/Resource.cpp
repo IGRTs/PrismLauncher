@@ -2,7 +2,6 @@
 
 #include <QCoreApplication>
 #include <QFileInfo>
-#include <QCoreApplication>
 #include <QMetaObject>
 #include <QObject>
 #include <QRegularExpression>
@@ -182,6 +181,8 @@ int Resource::compare(const Resource& other, SortType type) const
                 return -1;
             }
             break;
+        case SortType::Lock:
+            return static_cast<int>(lockUpdate()) - static_cast<int>(other.lockUpdate());
         case SortType::Name: {
             QString thisName{ name() };
             QString otherName{ other.name() };

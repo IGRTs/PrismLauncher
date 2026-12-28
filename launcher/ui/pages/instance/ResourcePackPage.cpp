@@ -56,15 +56,8 @@ ResourcePackPage::ResourcePackPage(MinecraftInstance* instance, ResourcePackFold
     connect(m_ui->actionUpdateItem, &QAction::triggered, this, &ResourcePackPage::updateResourcePacks);
     m_ui->actionsToolbar->insertActionBefore(m_ui->actionAddItem, m_ui->actionUpdateItem);
 
-    auto* updateMenu = new QMenu(this);
-
-    auto* update = updateMenu->addAction(m_ui->actionUpdateItem->text());
-    connect(update, &QAction::triggered, this, &ResourcePackPage::updateResourcePacks);
-
-    updateMenu->addAction(m_ui->actionResetItemMetadata);
     connect(m_ui->actionResetItemMetadata, &QAction::triggered, this, &ResourcePackPage::deleteResourcePackMetadata);
-
-    m_ui->actionUpdateItem->setMenu(updateMenu);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionUpdateItem, m_ui->actionResetItemMetadata);
 
     m_ui->actionChangeVersion->setToolTip(tr("Change a mod's version."));
     connect(m_ui->actionChangeVersion, &QAction::triggered, this, &ResourcePackPage::changeResourcePackVersion);
@@ -74,12 +67,15 @@ ResourcePackPage::ResourcePackPage(MinecraftInstance* instance, ResourcePackFold
     m_ui->actionsToolbar->insertActionAfter(m_ui->actionLockUpdates, m_ui->actionUnlockUpdates);
 }
 
-void ResourcePackPage::updateFrame(const QModelIndex& current)
+DetailsPanel::Details ResourcePackPage::details(Resource& resource) const
 {
-    auto sourceCurrent = m_filterModel->mapToSource(current);
-    int row = sourceCurrent.row();
-    auto& rp = m_model->at(row);
-    m_ui->frame->updateWithDataPack(rp);
+    const auto& pack = static_cast<const DataPack&>(resource);
+    auto result = ExternalResourcesPage::details(resource);
+    result.description = pack.description();
+    if (pack.packFormat() != 0) {
+        result.facts.append({ tr("Format"), pack.packFormatStr().toHtmlEscaped() });
+    }
+    return result;
 }
 
 void ResourcePackPage::downloadResourcePacks()
@@ -95,9 +91,8 @@ void ResourcePackPage::downloadDialogFinished(int result)
 {
     if (result != 0) {
         ConcurrentTask tasks("Download Resource Pack", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(&tasks, &Task::failed, this, [this](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-        });
+        connect(&tasks, &Task::failed, this,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
         connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
             QStringList warnings = tasks.warnings();
             if (warnings.count()) {
@@ -172,9 +167,8 @@ void ResourcePackPage::updateResourcePacks()
 
     if (updateDialog.exec() != 0) {
         ConcurrentTask tasks("Download Resource Packs", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(&tasks, &Task::failed, this, [this](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-        });
+        connect(&tasks, &Task::failed, this,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
         connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
             QStringList warnings = tasks.warnings();
             if (warnings.count()) {

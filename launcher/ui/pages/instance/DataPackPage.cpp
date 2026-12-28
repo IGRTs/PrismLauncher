@@ -40,15 +40,8 @@ DataPackPage::DataPackPage(MinecraftInstance* instance, DataPackFolderModel* mod
     connect(m_ui->actionUpdateItem, &QAction::triggered, this, &DataPackPage::updateDataPacks);
     m_ui->actionsToolbar->insertActionBefore(m_ui->actionAddItem, m_ui->actionUpdateItem);
 
-    auto* updateMenu = new QMenu(this);
-
-    auto* update = updateMenu->addAction(m_ui->actionUpdateItem->text());
-    connect(update, &QAction::triggered, this, &DataPackPage::updateDataPacks);
-
-    updateMenu->addAction(m_ui->actionResetItemMetadata);
     connect(m_ui->actionResetItemMetadata, &QAction::triggered, this, &DataPackPage::deleteDataPackMetadata);
-
-    m_ui->actionUpdateItem->setMenu(updateMenu);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionUpdateItem, m_ui->actionResetItemMetadata);
 
     m_ui->actionChangeVersion->setToolTip(tr("Change a data pack's version."));
     connect(m_ui->actionChangeVersion, &QAction::triggered, this, &DataPackPage::changeDataPackVersion);
@@ -58,12 +51,15 @@ DataPackPage::DataPackPage(MinecraftInstance* instance, DataPackFolderModel* mod
     m_ui->actionsToolbar->insertActionAfter(m_ui->actionLockUpdates, m_ui->actionUnlockUpdates);
 }
 
-void DataPackPage::updateFrame(const QModelIndex& current)
+DetailsPanel::Details DataPackPage::details(Resource& resource) const
 {
-    auto sourceCurrent = m_filterModel->mapToSource(current);
-    int row = sourceCurrent.row();
-    auto& dp = m_model->at(row);
-    m_ui->frame->updateWithDataPack(dp);
+    const auto& pack = static_cast<const DataPack&>(resource);
+    auto result = ExternalResourcesPage::details(resource);
+    result.description = pack.description();
+    if (pack.packFormat() != 0) {
+        result.facts.append({ tr("Format"), pack.packFormatStr().toHtmlEscaped() });
+    }
+    return result;
 }
 
 void DataPackPage::downloadDataPacks()

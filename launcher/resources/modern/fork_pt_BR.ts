@@ -834,4 +834,380 @@
         <translation>Permitir alfas e betas</translation>
     </message>
 </context>
+<context>
+    <name>ExternalResourcesPage</name>
+    <message>
+        <source>Reset Update Metadata</source>
+        <translation>Redefinir os dados de atualização</translation>
+    </message>
+    <message>
+        <source>Forget from where the selected items were downloaded, to find it again in the next check for updates.</source>
+        <translation>Esquece de onde os itens selecionados foram baixados, para procurar de novo na próxima verificação de atualizações.</translation>
+    </message>
+    <message>
+        <source>Check for updates and for missing dependencies.</source>
+        <translation>Procura atualizações e dependências que faltam.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <source>Enabled</source>
+        <translation>Ativos</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Bloqueados</translation>
+    </message>
+    <message>
+        <source>Loader</source>
+        <translation>Carregador</translation>
+    </message>
+    <message>
+        <source>Source</source>
+        <translation>Fonte</translation>
+    </message>
+    <message>
+        <source>Reset Data</source>
+        <translation>Redefinir dados</translation>
+    </message>
+    <message>
+        <source>Update the Selected</source>
+        <translation>Atualizar os selecionados</translation>
+    </message>
+    <message>
+        <source>Lock</source>
+        <translation>Bloquear</translation>
+    </message>
+    <message>
+        <source>Unlock</source>
+        <translation>Desbloquear</translation>
+    </message>
+    <message>
+        <source>Downloaded from %1</source>
+        <translation>Baixado do %1</translation>
+    </message>
+    <message>
+        <source>Added from a file</source>
+        <translation>Adicionado de um arquivo</translation>
+    </message>
+    <message>
+        <source>Linked from %1</source>
+        <translation>Vinculado de %1</translation>
+    </message>
+    <message>
+        <source>Stays in this version when everything is updated</source>
+        <translation>Fica nesta versão ao atualizar tudo</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <source>Updated on</source>
+        <translation>Atualizado em</translation>
+    </message>
+    <message>
+        <source>Local file</source>
+        <translation>Arquivo local</translation>
+    </message>
+    <message>
+        <source>Select an item to see more about it</source>
+        <translation>Selecione um item para ver mais sobre ele</translation>
+    </message>
+    <message>
+        <source>Lock the resource to prevent it from being updated</source>
+        <translation>Bloquear as atualizações</translation>
+    </message>
+    <message>
+        <source>Unlock the resource to allow it to be updated</source>
+        <translation>Desbloquear as atualizações</translation>
+    </message>
+    <message>
+        <source>Open the 'config' folder in the system file manager.</source>
+        <translation>Abre a pasta 'config'.</translation>
+    </message>
+    <message>
+        <source>Open the folder in the system file manager.</source>
+        <translation>Abre a pasta.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items selected</source>
+        <translation><numerusform>%n item selecionado</numerusform><numerusform>%n itens selecionados</numerusform></translation>
+    </message>
+    <message>
+        <source>Check for Updates</source>
+        <translation>Verificar atualizações</translation>
+    </message>
+    <message>
+        <source>Open Folder</source>
+        <translation>Abrir a pasta</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n installed</source>
+        <translation><numerusform>%n instalado</numerusform><numerusform>%n instalados</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n enabled</source>
+        <translation><numerusform>%n ativo</numerusform><numerusform>%n ativos</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>ModFolderPage</name>
+    <message>
+        <source>Updates to final versions</source>
+        <translation>Atualizar para versões finais</translation>
+    </message>
+    <message>
+        <source>Updates to beta versions</source>
+        <translation>Atualizar para versões beta</translation>
+    </message>
+    <message>
+        <source>Updates to alpha versions</source>
+        <translation>Atualizar para versões alfa</translation>
+    </message>
+    <message>
+        <source>Dependencies</source>
+        <translation>Dependências</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportar</translation>
+    </message>
+    <message>
+        <source>Loader: %1</source>
+        <translation>Carregador: %1</translation>
+    </message>
+    <message>
+        <source>Loader</source>
+        <translation>Carregador</translation>
+    </message>
+    <message>
+        <source>Client</source>
+        <translation>Cliente</translation>
+    </message>
+    <message>
+        <source>Server</source>
+        <translation>Servidor</translation>
+    </message>
+    <message>
+        <source>Client and server</source>
+        <translation>Cliente e servidor</translation>
+    </message>
+    <message>
+        <source>Minecraft</source>
+        <translation>Minecraft</translation>
+    </message>
+    <message>
+        <source>Side</source>
+        <translation>Lado</translation>
+    </message>
+    <message>
+        <source>Requires</source>
+        <translation>Precisa de</translation>
+    </message>
+    <message>
+        <source>Required by</source>
+        <translation>Necessário para</translation>
+    </message>
+    <message>
+        <source>Authors</source>
+        <translation>Autores</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>Licença</translation>
+    </message>
+    <message>
+        <source>Issues</source>
+        <translation>Problemas</translation>
+    </message>
+    <message>
+        <source>Report a problem</source>
+        <translation>Relatar um problema</translation>
+    </message>
+    <message>
+        <source>Config</source>
+        <translation>Config</translation>
+    </message>
+</context>
+<context>
+    <name>ResourcePackPage</name>
+    <message>
+        <source>Format</source>
+        <translation>Formato</translation>
+    </message>
+</context>
+<context>
+    <name>DataPackPage</name>
+    <message>
+        <source>Format</source>
+        <translation>Formato</translation>
+    </message>
+</context>
+<context>
+    <name>CardDelegate</name>
+    <message>
+        <source>Disable</source>
+        <translation>Desabilitar</translation>
+    </message>
+    <message>
+        <source>Enable</source>
+        <translation>Habilitar</translation>
+    </message>
+    <message>
+        <source>Unlock updates</source>
+        <translation>Desbloquear as atualizações</translation>
+    </message>
+    <message>
+        <source>Lock updates</source>
+        <translation>Bloquear as atualizações</translation>
+    </message>
+</context>
+<context>
+    <name>DetailsPanel</name>
+    <message>
+        <source>Drag to resize</source>
+        <translation>Arraste para redimensionar</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation><numerusform>e mais %n</numerusform><numerusform>e mais %n</numerusform></translation>
+    </message>
+</context>
+<context>
+    <name>SortBar</name>
+    <message>
+        <source>Sort by</source>
+        <translation>Ordenar por</translation>
+    </message>
+    <message>
+        <source>Sort by: %1</source>
+        <translation>Ordenar por: %1</translation>
+    </message>
+</context>
+<context>
+    <name>WorldListPage</name>
+    <message>
+        <source>Add a world from a zip file.</source>
+        <translation>Adiciona um mundo de um arquivo zip.</translation>
+    </message>
+    <message>
+        <source>Start the instance in this world.</source>
+        <translation>Inicia a instância neste mundo.</translation>
+    </message>
+    <message>
+        <source>Rename the world.</source>
+        <translation>Renomear o mundo</translation>
+    </message>
+    <message>
+        <source>Make a copy of the world.</source>
+        <translation>Fazer uma cópia do mundo</translation>
+    </message>
+    <message>
+        <source>Delete the selected worlds.</source>
+        <translation>Excluir os mundos selecionados</translation>
+    </message>
+    <message>
+        <source>Copy the seed of the world to the clipboard.</source>
+        <translation>Copia a semente do mundo.</translation>
+    </message>
+    <message>
+        <source>Look for the worlds again.</source>
+        <translation>Procura os mundos de novo.</translation>
+    </message>
+    <message>
+        <source>Open the folder in the system file manager.</source>
+        <translation>Abre a pasta.</translation>
+    </message>
+    <message>
+        <source>Search</source>
+        <translation>Pesquisar</translation>
+    </message>
+    <message>
+        <source>played on %1</source>
+        <translation>jogado em %1</translation>
+    </message>
+    <message>
+        <source>Last Played</source>
+        <translation>Último jogado</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modo</translation>
+    </message>
+    <message>
+        <source>Add World</source>
+        <translation>Adicionar mundo</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Entrar</translation>
+    </message>
+    <message>
+        <source>Select a world to see more about it</source>
+        <translation>Selecione um mundo para ver mais sobre ele</translation>
+    </message>
+    <message>
+        <source>Played on</source>
+        <translation>Jogado em</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Semente</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n worlds selected</source>
+        <translation><numerusform>%n mundo selecionado</numerusform><numerusform>%n mundos selecionados</numerusform></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n worlds</source>
+        <translation><numerusform>%n mundo</numerusform><numerusform>%n mundos</numerusform></translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Recarregar</translation>
+    </message>
+    <message>
+        <source>View Folder</source>
+        <translation>Abrir a pasta</translation>
+    </message>
+    <message>
+        <source>Copy Seed</source>
+        <translation>Copiar a semente</translation>
+    </message>
+    <message>
+        <source>Reset Icon</source>
+        <translation>Redefinir o ícone</translation>
+    </message>
+    <message>
+        <source>Tools</source>
+        <translation>Ferramentas</translation>
+    </message>
+    <message>
+        <source>Data Packs</source>
+        <translation>Pacotes de dados</translation>
+    </message>
+</context>
 </TS>

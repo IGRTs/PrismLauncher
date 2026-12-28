@@ -85,6 +85,7 @@ enum class SortType : std::uint8_t {
     Requires,
     RequiredBy,
     Filename,
+    Lock,
 };
 
 enum class EnableAction : std::uint8_t { ENABLE, DISABLE, TOGGLE };

@@ -35,12 +35,14 @@ class DataPackPage : public ExternalResourcesPage {
     bool shouldDisplay() const override { return true; }
 
    public slots:
-    void updateFrame(const QModelIndex& current) override;
     void downloadDataPacks();
     void downloadDialogFinished(int result);
     void updateDataPacks();
     void deleteDataPackMetadata();
     void changeDataPackVersion();
+
+   protected:
+    DetailsPanel::Details details(Resource& resource) const override;
 
    private:
     DataPackFolderModel* m_model;
@@ -58,6 +60,7 @@ class GlobalDataPackPage : public QWidget, public BasePage {
     QIcon icon() const override;
     QString id() const override { return "datapacks"; }
     QString helpPage() const override;
+    QString summary() const override { return m_underlyingPage != nullptr ? m_underlyingPage->summary() : QString(); }
 
     bool shouldDisplay() const override;
 

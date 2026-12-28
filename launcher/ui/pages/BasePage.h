@@ -51,6 +51,8 @@ class BasePage {
     virtual bool apply() { return true; }
     virtual bool shouldDisplay() const { return true; }
     virtual QString helpPage() const { return QString(); }
+    /// Shown beside its name. After it changes the container has to be told, see BasePageContainer::refreshHeader.
+    virtual QString summary() const { return QString(); }
     void opened()
     {
         isOpened = true;

@@ -926,9 +926,19 @@ bool ResourceFolderModel::ProxyModel::lessThan(const QModelIndex& sourceLeft, co
     // we are now guaranteed to have two valid indexes in the same column... we love the provided invariants unconditionally and
     // proceed.
 
-    auto columnSortKey = model->columnToSortKey(sourceLeft.column());
     const auto& resourceLeft = model->at(sourceLeft.row());
     const auto& resourceRight = model->at(sourceRight.row());
+
+    if (sortRole() >= SortTypeRole) {
+        if (const int result = resourceLeft.compare(resourceRight, static_cast<SortType>(sortRole() - SortTypeRole)); result != 0) {
+            return result < 0;
+        }
+        // the names are always in alphabetical order
+        const int result = resourceLeft.compare(resourceRight, SortType::Name);
+        return sortOrder() == Qt::AscendingOrder ? result < 0 : result > 0;
+    }
+
+    auto columnSortKey = model->columnToSortKey(sourceLeft.column());
 
     auto compareResult = resourceLeft.compare(resourceRight, columnSortKey);
     if (compareResult == 0) {

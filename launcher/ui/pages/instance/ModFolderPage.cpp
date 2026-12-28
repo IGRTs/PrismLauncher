@@ -44,11 +44,12 @@
 
 #include <QAbstractItemModel>
 #include <QAction>
-#include <QEvent>
-#include <QKeyEvent>
-#include <QMenu>
+#include <QFontInfo>
+#include <QHBoxLayout>
 #include <QMessageBox>
+#include <QPainter>
 #include <QSortFilterProxyModel>
+#include <QToolButton>
 #include <algorithm>
 #include <memory>
 
@@ -68,6 +69,105 @@
 #include "tasks/ConcurrentTask.h"
 #include "tasks/Task.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/modern/GlyphButton.h"
+#include "ui/modern/VersionBadge.h"
+
+namespace {
+/// Which kinds of versions the updates can be. At least one is always chosen.
+class ReleaseTypesBar : public QWidget {
+   public:
+    explicit ReleaseTypesBar(QWidget* parent) : QWidget(parent)
+    {
+        auto* layout = new QHBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        layout->setSpacing(6);
+        add(ModPlatform::IndexedVersionType::Release, ModFolderPage::tr("Updates to final versions"));
+        add(ModPlatform::IndexedVersionType::Beta, ModFolderPage::tr("Updates to beta versions"));
+        add(ModPlatform::IndexedVersionType::Alpha, ModFolderPage::tr("Updates to alpha versions"));
+
+        const auto setting = APPLICATION->settings()->getSetting("ModUpdateReleaseTypes");
+        connect(setting.get(), &Setting::SettingChanged, this, [this] { load(); });
+        load();
+    }
+
+   private:
+    class Button : public QToolButton {
+       public:
+        Button(ModPlatform::IndexedVersionType type, QWidget* parent) : QToolButton(parent), m_type(type)
+        {
+            setCheckable(true);
+            setFixedSize(32, 32);
+        }
+
+       protected:
+        void paintEvent([[maybe_unused]] QPaintEvent* event) override
+        {
+            QPainter painter(this);
+            painter.setRenderHint(QPainter::Antialiasing);
+            QColor color = VersionBadge::color(m_type);
+            QColor background = color;
+            background.setAlphaF(isChecked() ? 0.2F : (underMouse() ? 0.18F : 0.1F));
+            painter.setBrush(background);
+            painter.setPen(Qt::NoPen);
+            painter.drawRoundedRect(rect(), 9, 9);
+            if (isChecked() || hasFocus()) {
+                painter.setBrush(Qt::NoBrush);
+                painter.setPen(QPen(color, 1.5));
+                painter.drawRoundedRect(QRectF(rect()).adjusted(0.75, 0.75, -0.75, -0.75), 8.5, 8.5);
+            }
+            color.setAlphaF(isChecked() ? 1 : 0.55F);
+            painter.setPen(color);
+            QFont letter = font();
+            letter.setWeight(QFont::Bold);
+            letter.setPointSizeF(QFontInfo(letter).pointSizeF() * 0.9);
+            painter.setFont(letter);
+            painter.drawText(rect(), Qt::AlignCenter, m_type.toString().left(1));
+        }
+
+       private:
+        ModPlatform::IndexedVersionType m_type;
+    };
+
+    void add(ModPlatform::IndexedVersionType type, const QString& description)
+    {
+        auto* button = new Button(type, this);
+        button->setToolTip(description);
+        button->setAccessibleName(description);
+        connect(button, &QToolButton::clicked, this, [this, button] {
+            QStringList types;
+            for (const auto& [versionType, other] : m_buttons) {
+                if (other->isChecked()) {
+                    types << versionType.toString();
+                }
+            }
+            if (types.isEmpty()) {
+                button->setChecked(true);
+                return;
+            }
+            // without a filter there are also the versions of an unknown kind
+            APPLICATION->settings()->set("ModUpdateReleaseTypes",
+                                         types.size() == m_buttons.size() ? QStringLiteral("[]") : Json::fromStringList(types));
+        });
+        layout()->addWidget(button);
+        m_buttons.append({ type, button });
+    }
+
+    void load()
+    {
+        const auto types = Json::toStringList(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString());
+        for (const auto& [type, button] : m_buttons) {
+            button->setChecked(types.isEmpty() || types.contains(type.toString(), Qt::CaseInsensitive));
+        }
+    }
+
+    QList<std::pair<ModPlatform::IndexedVersionType, Button*>> m_buttons;
+};
+
+QString link(const QString& url, const QString& text)
+{
+    return QStringLiteral("<a href=\"%1\">%2</a>").arg(url.toHtmlEscaped(), text.toHtmlEscaped());
+}
+}  // namespace
 
 ModFolderPage::ModFolderPage(MinecraftInstance* inst, ModFolderModel* model, QWidget* parent)
     : ExternalResourcesPage(inst, model, parent), m_model(model)
@@ -83,25 +183,6 @@ ModFolderPage::ModFolderPage(MinecraftInstance* inst, ModFolderModel* model, QWi
     connect(m_ui->actionUpdateItem, &QAction::triggered, this, [this] { updateMods(); });
     m_ui->actionsToolbar->insertActionBefore(m_ui->actionAddItem, m_ui->actionUpdateItem);
 
-    auto* updateMenu = new QMenu(this);
-
-    auto* update = updateMenu->addAction(tr("Check for Updates"));
-    connect(update, &QAction::triggered, this, [this] { updateMods(); });
-
-    auto* updateReleasesOnly = updateMenu->addAction(tr("Check for Updates (Release only)"));
-    connect(updateReleasesOnly, &QAction::triggered, this, [this] { updateMods(false, { ModPlatform::IndexedVersionType::Release }); });
-
-    auto* updateIncludeBetas = updateMenu->addAction(tr("Check for Updates (Release and Beta)"));
-    connect(updateIncludeBetas, &QAction::triggered, this,
-            [this] { updateMods(false, { ModPlatform::IndexedVersionType::Release, ModPlatform::IndexedVersionType::Beta }); });
-
-    auto* updateIncludeAlphas = updateMenu->addAction(tr("Check for Updates (Release, Beta and Alpha)"));
-    connect(updateIncludeAlphas, &QAction::triggered, this, [this] {
-        updateMods(false, { ModPlatform::IndexedVersionType::Release, ModPlatform::IndexedVersionType::Beta,
-                            ModPlatform::IndexedVersionType::Alpha });
-    });
-
-    updateMenu->addAction(m_ui->actionVerifyItemDependencies);
     connect(m_ui->actionVerifyItemDependencies, &QAction::triggered, this, [this] { updateMods(true); });
 
     auto depsDisabled = APPLICATION->settings()->getSetting("ModDependenciesDisabled");
@@ -109,10 +190,10 @@ ModFolderPage::ModFolderPage(MinecraftInstance* inst, ModFolderModel* model, QWi
     connect(depsDisabled.get(), &Setting::SettingChanged, this,
             [this](const Setting&, const QVariant& value) { m_ui->actionVerifyItemDependencies->setVisible(!value.toBool()); });
 
-    updateMenu->addAction(m_ui->actionResetItemMetadata);
     connect(m_ui->actionResetItemMetadata, &QAction::triggered, this, &ModFolderPage::deleteModMetadata);
 
-    m_ui->actionUpdateItem->setMenu(updateMenu);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionUpdateItem, m_ui->actionVerifyItemDependencies);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionVerifyItemDependencies, m_ui->actionResetItemMetadata);
 
     m_ui->actionChangeVersion->setToolTip(tr("Change a mod's version."));
     connect(m_ui->actionChangeVersion, &QAction::triggered, this, &ModFolderPage::changeModVersion);
@@ -127,6 +208,14 @@ ModFolderPage::ModFolderPage(MinecraftInstance* inst, ModFolderModel* model, QWi
     m_ui->actionsToolbar->insertActionAfter(m_ui->actionViewFolder, m_ui->actionViewConfigs);
     m_ui->actionsToolbar->insertActionAfter(m_ui->actionChangeVersion, m_ui->actionLockUpdates);
     m_ui->actionsToolbar->insertActionAfter(m_ui->actionLockUpdates, m_ui->actionUnlockUpdates);
+
+    // the row above the list
+    auto* releaseTypes = new ReleaseTypesBar(this);
+    insertInActions(releaseTypes, m_resetButton);
+    addAction(QStringLiteral("link"), m_ui->actionVerifyItemDependencies, tr("Dependencies"), m_resetButton);
+    addAction(QStringLiteral("list"), m_ui->actionExportMetadata, tr("Export"), m_folderButton);
+    m_folderButton->setShortText(tr("Mods"));
+    addAction(QStringLiteral("sliders"), m_ui->actionViewConfigs, tr("Config"));
 }
 
 bool ModFolderPage::shouldDisplay() const
@@ -134,12 +223,79 @@ bool ModFolderPage::shouldDisplay() const
     return true;
 }
 
-void ModFolderPage::updateFrame(const QModelIndex& current)
+CardDelegate::Card ModFolderPage::card(Resource& resource) const
 {
-    auto sourceCurrent = m_filterModel->mapToSource(current);
-    int row = sourceCurrent.row();
-    Mod& mod = m_model->at(row);
-    m_ui->frame->updateWithMod(mod);
+    auto result = ExternalResourcesPage::card(resource);
+    const auto loaders = static_cast<const Mod&>(resource).loaderTypes();
+    if (!loaders.isEmpty()) {
+        // of the ones that it works with, the one that is in use
+        const auto used = m_instance->getPackProfile()->getModLoaders();
+        const auto it = std::ranges::find_if(loaders, [&used](ModLoaderType loader) { return used.contains(loader); });
+        const auto loader = it != loaders.end() ? *it : loaders.first();
+        QStringList names;
+        for (const auto type : loaders) {
+            names << type.displayName();
+        }
+        result.marks.prepend({ .icon = QIcon::fromTheme(loader.icon().value_or("loadermods")),
+                               .text = tr("Loader: %1").arg(names.join(QStringLiteral(", "))) });
+    }
+    return result;
+}
+
+DetailsPanel::Details ModFolderPage::details(Resource& resource) const
+{
+    const auto& mod = static_cast<const Mod&>(resource);
+    auto result = ExternalResourcesPage::details(resource);
+    result.description = mod.description();
+
+    QStringList loaders;
+    for (const auto loader : mod.loaderTypes()) {
+        loaders << loader.displayName();
+    }
+    const QString mcVersions = mod.mcVersionsString();
+
+    QString side;
+    if (resource.metadata()) {
+        switch (resource.metadata()->side.value()) {
+            case ModPlatform::SideType::ClientSide:
+                side = tr("Client");
+                break;
+            case ModPlatform::SideType::ServerSide:
+                side = tr("Server");
+                break;
+            case ModPlatform::SideType::UniversalSide:
+                side = tr("Client and server");
+                break;
+            default:
+                break;
+        }
+    }
+
+    QStringList licenses;
+    for (const auto& license : mod.licenses()) {
+        const QString name = license.name.isEmpty() ? license.url : license.name;
+        QString text = name.toHtmlEscaped();
+        if (!license.url.isEmpty()) {
+            text = link(license.url, name);
+        }
+        if (!license.description.isEmpty() && license.description != license.name) {
+            text += QLatin1Char(' ') + license.description.toHtmlEscaped();
+        }
+        licenses << text;
+    }
+
+    const auto lines = [](const QStringList& list) { return list.join(QLatin1Char('\n')).toHtmlEscaped().replace('\n', "<br>"); };
+    result.facts.append({
+        { tr("Loader"), loaders.join(QStringLiteral(", ")).toHtmlEscaped() },
+        { tr("Minecraft"), (mcVersions.isEmpty() ? mod.details().mcversion : mcVersions).toHtmlEscaped() },
+        { tr("Side"), side },
+        { tr("Requires"), lines(m_model->requiresList(mod.modId())) },
+        { tr("Required by"), lines(m_model->requiredByList(mod.modId())) },
+        { tr("Authors"), mod.authors().join(QStringLiteral(", ")).toHtmlEscaped() },
+        { tr("License"), licenses.join(QStringLiteral("<br>")) },
+        { tr("Issues"), mod.issueTracker().isEmpty() ? QString() : link(mod.issueTracker(), tr("Report a problem")) },
+    });
+    return result;
 }
 
 void ModFolderPage::removeItems(const QItemSelection& selection)

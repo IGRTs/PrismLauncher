@@ -58,12 +58,14 @@ class TexturePackPage : public ExternalResourcesPage {
     bool shouldDisplay() const override { return m_instance->traits().contains("texturepacks"); }
 
    public slots:
-    void updateFrame(const QModelIndex& current) override;
     void downloadTexturePacks();
     void downloadDialogFinished(int result);
     void updateTexturePacks();
     void deleteTexturePackMetadata();
     void changeTexturePackVersion();
+
+   protected:
+    DetailsPanel::Details details(Resource& resource) const override;
 
    private:
     TexturePackFolderModel* m_model;

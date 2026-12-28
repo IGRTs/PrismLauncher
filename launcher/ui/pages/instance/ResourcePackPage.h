@@ -60,9 +60,6 @@ class ResourcePackPage : public ExternalResourcesPage {
         return !m_instance->traits().contains("no-texturepacks") && !m_instance->traits().contains("texturepacks");
     }
 
-   public slots:
-    void updateFrame(const QModelIndex& current) override;
-
    private slots:
     void downloadResourcePacks();
     void downloadDialogFinished(int result);
@@ -71,6 +68,8 @@ class ResourcePackPage : public ExternalResourcesPage {
     void changeResourcePackVersion();
 
    protected:
+    DetailsPanel::Details details(Resource& resource) const override;
+
     ResourcePackFolderModel* m_model;
     QPointer<ResourceDownload::ResourceDownloadDialog> m_downloadDialog;
 };

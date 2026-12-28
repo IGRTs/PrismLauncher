@@ -67,52 +67,55 @@
 #include "DesktopServices.h"
 #include "Json.h"
 #include "ui/GuiUtil.h"
-#include "ui/MultiDecorationItemDelegate.h"
 
 #include "Application.h"
 #include "DataPackPage.h"
 #include "settings/Setting.h"
+#include "ui/modern/CardDelegate.h"
+#include "ui/modern/DetailsPanel.h"
+#include "ui/modern/GlyphButton.h"
+#include "ui/modern/Glyphs.h"
 #include "ui/modern/ModernStyle.h"
+#include "ui/modern/SortBar.h"
 #include "ui/modern/WindowFrame.h"
 
 namespace {
 class WorldListProxyModel : public QSortFilterProxyModel {
-    Q_OBJECT
-
    public:
     explicit WorldListProxyModel(QObject* parent) : QSortFilterProxyModel(parent) {}
 
-    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override
+   protected:
+    bool lessThan(const QModelIndex& left, const QModelIndex& right) const override
     {
-        QModelIndex sourceIndex = mapToSource(index);
-
-        if (index.column() == 0 && role == Qt::DecorationRole) {
-            QList<MultiDecorationItemDelegate::Icon> icons;
-
-            auto* worlds = qobject_cast<WorldList*>(sourceModel());
-            auto iconFile = worlds->data(sourceIndex, WorldList::IconFileRole).toString();
-            // NOTE: Minecraft uses the same placeholder for servers AND worlds
-            const auto icon = !iconFile.isNull() ? QIcon(iconFile) : QIcon::fromTheme("unknown_server");
-            icons.append({
-                .icon = icon,
-                .size = { 64, 64 },
-            });
-
-            if (worlds->data(sourceIndex, WorldList::LinkedRole).toBool()) {
-                icons.append({
-                    .icon = QIcon::fromTheme("status-linked"),
-                    .size = { 16, 16 },
-                });
-            }
-
-            QVariant result;
-            result.setValue(icons);
-            return result;
+        const auto order = QPartialOrdering(QVariant::compare(left.data(sortRole()), right.data(sortRole())));
+        const bool isText = left.column() == WorldList::NameColumn || left.column() == WorldList::GameModeColumn;
+        if (!isText && order != QPartialOrdering::Equivalent) {
+            return order == QPartialOrdering::Less;
         }
-
-        return sourceIndex.data(role);
+        if (isText) {
+            const int result = QString::localeAwareCompare(left.data().toString(), right.data().toString());
+            if (result != 0) {
+                return result < 0;
+            }
+        }
+        // the names are always in alphabetical order
+        const int result =
+            QString::localeAwareCompare(left.data(WorldList::NameRole).toString(), right.data(WorldList::NameRole).toString());
+        return sortOrder() == Qt::AscendingOrder ? result < 0 : result > 0;
     }
 };
+
+QIcon worldIcon(const QModelIndex& index)
+{
+    const auto iconFile = index.data(WorldList::IconFileRole).toString();
+    // NOTE: Minecraft uses the same placeholder for servers AND worlds
+    return !iconFile.isNull() ? QIcon(iconFile) : QIcon::fromTheme("unknown_server");
+}
+
+QVariant column(const QModelIndex& index, int column)
+{
+    return index.siblingAtColumn(column).data();
+}
 }  // namespace
 
 WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget* parent)
@@ -120,18 +123,17 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
 {
     m_ui->setupUi(this);
 
+    // its actions are for the context menu, everything has a button in the page
     m_ui->toolBar->insertSpacer(m_ui->actionRefresh);
+    m_ui->toolBar->hide();
 
-    auto* proxy = new WorldListProxyModel(this);
-    proxy->setSortCaseSensitivity(Qt::CaseInsensitive);
-    proxy->setSourceModel(m_worlds);
-    proxy->setSortRole(Qt::UserRole);
-    m_ui->worldTreeView->setSortingEnabled(true);
-    m_ui->worldTreeView->setModel(proxy);
+    m_proxy = new WorldListProxyModel(this);
+    m_proxy->setSourceModel(m_worlds);
+    m_proxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
+    m_proxy->setFilterKeyColumn(WorldList::NameColumn);
+    m_ui->worldTreeView->setModel(m_proxy);
     m_ui->worldTreeView->installEventFilter(this);
     m_ui->worldTreeView->setContextMenuPolicy(Qt::CustomContextMenu);
-    m_ui->worldTreeView->setIconSize(QSize(64, 64));
-    m_ui->worldTreeView->setItemDelegate(new MultiDecorationItemDelegate(this));
     connect(m_ui->worldTreeView, &QTreeView::customContextMenuRequested, this, &WorldListPage::ShowContextMenu);
     connect(m_ui->worldTreeView, &QAbstractItemView::activated, this, [this] {
         if (m_ui->actionJoin->isEnabled()) {
@@ -139,14 +141,15 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
         }
     });
 
-    auto* head = m_ui->worldTreeView->header();
-    head->setSectionResizeMode(0, QHeaderView::Stretch);
-    head->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    head->setSectionResizeMode(4, QHeaderView::ResizeToContents);
+    createList();
+    createActions();
+    createPanel();
 
     connect(m_ui->worldTreeView->selectionModel(), &QItemSelectionModel::selectionChanged, this, &WorldListPage::worldChanged);
-    connect(proxy, &QAbstractItemModel::rowsRemoved, this, &WorldListPage::worldChanged);
-    connect(proxy, &QAbstractItemModel::modelReset, this, &WorldListPage::worldChanged);
+    connect(m_proxy, &QAbstractItemModel::rowsInserted, this, &WorldListPage::updateSummary);
+    connect(m_proxy, &QAbstractItemModel::rowsRemoved, this, &WorldListPage::worldChanged);
+    connect(m_proxy, &QAbstractItemModel::modelReset, this, &WorldListPage::worldChanged);
+    connect(m_proxy, &QAbstractItemModel::dataChanged, this, &WorldListPage::worldChanged);
 
     m_ui->actionWorldTools->setMenu(m_worldToolsMenu);
     connect(m_ui->actionWorldTools, &QAction::triggered, this, [this] {
@@ -157,6 +160,158 @@ WorldListPage::WorldListPage(MinecraftInstance* inst, WorldList* worlds, QWidget
     connect(APPLICATION->settings()->getSetting("WorldTools").get(), &Setting::SettingChanged, this, [this] { populateWorldToolsMenu(); });
 
     worldChanged();
+}
+
+void WorldListPage::createList()
+{
+    new CardDelegate(m_ui->worldTreeView, WorldList::NameColumn, [this](const QModelIndex& index) {
+        CardDelegate::Card card;
+        card.icon = worldIcon(index);
+        card.title = index.data(WorldList::NameRole).toString();
+        const auto played = index.data(WorldList::LastPlayedRole).toDateTime();
+        card.details = column(index, WorldList::GameModeColumn).toString();
+        if (played.isValid()) {
+            card.details += QStringLiteral(" · ") + tr("played on %1").arg(QLocale().toString(played.date(), QLocale::ShortFormat));
+        }
+        if (index.data(WorldList::LinkedRole).toBool()) {
+            card.marks.append({ .icon = QIcon::fromTheme("status-linked"), .text = index.data(Qt::ToolTipRole).toString() });
+        }
+        card.trailing = column(index, WorldList::SizeColumn).toString();
+        card.toolTip = index.data(Qt::ToolTipRole).toString();
+        return card;
+    });
+
+    const auto option = [](const char* key, const QString& text, int column, Qt::SortOrder order) {
+        return SortBar::Option{
+            .key = QString::fromLatin1(key), .text = text, .column = column, .firstOrder = order, .role = Qt::UserRole
+        };
+    };
+    auto* sortBar = new SortBar(m_ui->worldTreeView, m_proxy,
+                                { option("LastPlayed", tr("Last Played"), WorldList::LastPlayedColumn, Qt::DescendingOrder),
+                                  option("Name", tr("Name"), WorldList::NameColumn, Qt::AscendingOrder),
+                                  option("Size", tr("Size"), WorldList::SizeColumn, Qt::DescendingOrder),
+                                  option("GameMode", tr("Mode"), WorldList::GameModeColumn, Qt::AscendingOrder) },
+                                m_ui->listPanel);
+    m_ui->listLayout->insertWidget(0, sortBar);
+    const auto setting = APPLICATION->settings()->getOrRegisterSetting("UI/Worlds_Page/SortBy", QString());
+    sortBar->restoreState(setting->get().toString());
+    connect(sortBar, &SortBar::changed, this, [sortBar, setting] { setting->set(sortBar->state()); });
+
+    m_ui->filterEdit->addAction(Glyphs::icon(QStringLiteral("search"), &Glyphs::mutedColor), QLineEdit::LeadingPosition);
+    connect(m_ui->filterEdit, &QLineEdit::textChanged, this, [this](const QString& text) {
+        m_proxy->setFilterFixedString(text);
+        updateSummary();
+    });
+}
+
+void WorldListPage::createActions()
+{
+    const auto add = [this](const QString& glyph, QAction* action, const QString& text,
+                            GlyphButton::Kind kind = GlyphButton::Kind::Normal) {
+        auto* button = new GlyphButton(glyph, kind, m_ui->centralwidget);
+        button->bindAction(action, text);
+        m_ui->topLayout->addWidget(button);
+    };
+    add(QStringLiteral("refresh"), m_ui->actionRefresh, {});
+    add(QStringLiteral("folder"), m_ui->actionView_Folder, {});
+    add(QStringLiteral("plus"), m_ui->actionAdd, tr("Add World"), GlyphButton::Kind::Primary);
+}
+
+void WorldListPage::createPanel()
+{
+    m_panel = new DetailsPanel(m_ui->centralwidget);
+
+    const auto iconButton = [](const QString& glyph, QAction* action, QWidget* parent, GlyphButton::Kind kind = GlyphButton::Kind::Normal) {
+        auto* button = new GlyphButton(glyph, kind, parent);
+        button->bindIconAction(action);
+        return button;
+    };
+    const auto textButton = [](const QString& glyph, QAction* action, QWidget* parent, const QString& text = {},
+                               GlyphButton::Kind kind = GlyphButton::Kind::Normal) {
+        auto* button = new GlyphButton(glyph, kind, parent);
+        button->bindAction(action, text);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        return button;
+    };
+
+    // with a single one
+    auto* actions = new QWidget(m_panel);
+    auto* joinButton = textButton(QStringLiteral("play"), m_ui->actionJoin, actions, tr("Join"), GlyphButton::Kind::Primary);
+    joinButton->setCentered(true);
+    auto* row = new QHBoxLayout(actions);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(6);
+    row->addWidget(joinButton, 1);
+    row->addWidget(iconButton(QStringLiteral("pencil"), m_ui->actionRename, actions));
+    row->addWidget(iconButton(QStringLiteral("duplicate"), m_ui->actionCopy, actions));
+    row->addWidget(iconButton(QStringLiteral("delete"), m_ui->actionRemove, actions, GlyphButton::Kind::Danger));
+    row->addStretch();
+    m_panel->setActions(actions);
+
+    auto* more = new QWidget(m_panel);
+    auto* column = new QVBoxLayout(more);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(6);
+    column->addWidget(textButton(QStringLiteral("box"), m_ui->actionData_Packs, more));
+    column->addWidget(textButton(QStringLiteral("sprout"), m_ui->actionCopy_Seed, more));
+    column->addWidget(textButton(QStringLiteral("wrench"), m_ui->actionWorldTools, more));
+    column->addWidget(textButton(QStringLiteral("image"), m_ui->actionReset_Icon, more));
+    m_panel->setMoreActions(more);
+
+    // with more than one
+    auto* common = new QWidget(m_panel);
+    auto* commonRow = new QHBoxLayout(common);
+    commonRow->setContentsMargins(0, 0, 0, 0);
+    commonRow->setSpacing(6);
+    commonRow->addWidget(textButton(QStringLiteral("image"), m_ui->actionReset_Icon, common), 1);
+    commonRow->addWidget(iconButton(QStringLiteral("delete"), m_ui->actionRemove, common, GlyphButton::Kind::Danger));
+    m_panel->setCommonActions(common);
+
+    m_ui->pageLayout->removeWidget(m_ui->listPanel);
+    m_ui->pageLayout->addWidget(new DetailsSplitter(m_ui->listPanel, m_panel, m_ui->centralwidget), 1);
+}
+
+void WorldListPage::updatePanel()
+{
+    const auto selected = m_ui->worldTreeView->selectionModel()->selectedRows();
+    if (selected.isEmpty()) {
+        m_panel->showMessage(tr("Select a world to see more about it"));
+        return;
+    }
+    if (selected.size() > 1) {
+        QList<std::pair<QIcon, QString>> items;
+        for (const auto& index : selected) {
+            items.append({ worldIcon(index), index.data(WorldList::NameRole).toString() });
+        }
+        m_panel->showSeveral(tr("%n worlds selected", "", static_cast<int>(selected.size())), items);
+        return;
+    }
+
+    const auto& index = selected.first();
+    DetailsPanel::Details details;
+    details.icon = worldIcon(index);
+    details.title = index.data(WorldList::NameRole).toString();
+    details.subtitle = column(index, WorldList::GameModeColumn).toString();
+    const auto played = index.data(WorldList::LastPlayedRole).toDateTime();
+    details.facts = {
+        { tr("Played on"), QLocale().toString(played, QLocale::ShortFormat).toHtmlEscaped() },
+        { tr("Size"), column(index, WorldList::SizeColumn).toString().toHtmlEscaped() },
+        { tr("Folder"), DetailsPanel::breakable(QFileInfo(index.data(WorldList::FolderRole).toString()).fileName()) },
+        { tr("Seed"), QString::number(index.data(WorldList::SeedRole).toLongLong()) },
+    };
+    m_panel->showDetails(details);
+}
+
+void WorldListPage::updateSummary()
+{
+    if (m_container != nullptr) {
+        m_container->refreshHeader();
+    }
+}
+
+QString WorldListPage::summary() const
+{
+    return tr("%n worlds", "", m_proxy->rowCount());
 }
 
 void WorldListPage::openedImpl()
@@ -293,8 +448,8 @@ void WorldListPage::on_actionData_Packs_triggered()
     dialog->setWindowTitle(tr("Data packs for %1").arg(m_worlds->data(index, WorldList::NameRole).toString()));
     dialog->setWindowModality(Qt::WindowModal);
 
-    dialog->resize(static_cast<int>(std::max(0.5 * window()->width(), 400.0)),
-                   static_cast<int>(std::max(0.75 * window()->height(), 400.0)));
+    dialog->resize(static_cast<int>(std::max(0.5 * window()->width(), 820.0)),
+                   static_cast<int>(std::max(0.75 * window()->height(), 480.0)));
 
     GenericPageProvider provider(dialog->windowTitle());
 
@@ -442,6 +597,9 @@ void WorldListPage::worldChanged()
 
     auto supportsJoin = (m_inst != nullptr) && m_inst->traits().contains("feature:is_quick_play_singleplayer");
     m_ui->actionJoin->setEnabled(enable && supportsJoin);
+    m_ui->actionJoin->setVisible(supportsJoin);
+    updatePanel();
+    updateSummary();
 
     if (!supportsJoin) {
         m_ui->toolBar->removeAction(m_ui->actionJoin);
@@ -556,5 +714,3 @@ void WorldListPage::on_actionJoin_triggered()
     auto* world = static_cast<World*>(worldVariant.value<void*>());
     APPLICATION->launch(m_inst, LaunchMode::Normal, std::make_shared<MinecraftTarget>(MinecraftTarget::parse(world->folderName(), true)));
 }
-
-#include "WorldListPage.moc"

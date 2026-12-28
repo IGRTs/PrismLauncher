@@ -8,9 +8,13 @@
  */
 #include "Glyphs.h"
 
+#include <QApplication>
 #include <QBuffer>
 #include <QHash>
+#include <QIconEngine>
 #include <QImageReader>
+#include <QPainter>
+#include <QPalette>
 #include <QPixmapCache>
 
 namespace {
@@ -115,11 +119,77 @@ const QHash<QString, QString>& glyphs()
           "<circle cx='12' cy='12' r='4'/><path d='M12 2v2'/><path d='M12 20v2'/><path d='m4.93 4.93 1.41 1.41'/><path d='m17.66 17.66 "
           "1.41 1.41'/><path d='M2 12h2'/><path d='M20 12h2'/><path d='m6.34 17.66-1.41 1.41'/><path d='m19.07 4.93-1.41 1.41'/>" },
         { "globe", "<circle cx='12' cy='12' r='10'/><path d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/><path d='M2 12h20'/>" },
+        { "search", "<circle cx='11' cy='11' r='7'/><path d='m20 20-4-4'/>" },
+        { "lock", "<rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 10 0v4'/>" },
+        { "unlock", "<rect x='3' y='11' width='18' height='11' rx='2'/><path d='M7 11V7a5 5 0 0 1 9.9-1'/>" },
+        { "link",
+          "<path d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/><path d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 "
+          "7.07l1.71-1.71'/>" },
+        { "list",
+          "<path d='M8 6h13'/><path d='M8 12h13'/><path d='M8 18h13'/><path d='M3 6h.01'/><path d='M3 12h.01'/><path d='M3 18h.01'/>" },
+        { "swap", "<path d='M8 3 4 7l4 4'/><path d='M4 7h16'/><path d='m16 21 4-4-4-4'/><path d='M20 17H4'/>" },
+        { "refresh", "<path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/>" },
+        { "arrow-up", "<path d='m5 12 7-7 7 7'/><path d='M12 19V5'/>" },
+        { "arrow-down", "<path d='M12 5v14'/><path d='m19 12-7 7-7-7'/>" },
+        { "download", "<path d='M12 4v11'/><path d='m7 10.500 5 5 5-5'/><path d='M5 20h14'/>" },
+        { "duplicate",
+          "<rect x='9' y='9' width='13' height='13' rx='2'/><path d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/>" },
+        { "sprout",
+          "<path d='M7 20h10'/><path d='M10 20c5.5-2.5.8-6.4 3-10'/><path d='M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 "
+          ".4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-"
+          "3-4.2 2.8-.5 4.4 0 5.5.8z'/><path d='M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z'/>" },
         { "box", s_hexagon + "<path d='M3.3 7 12 12l8.7-5'/><path d='M12 22V12'/>" },
     };
     return s_glyphs;
 }
+
+class GlyphEngine : public QIconEngine {
+   public:
+    GlyphEngine(QString name, std::function<QColor()> color) : m_name(std::move(name)), m_color(std::move(color)) {}
+
+    void paint(QPainter* painter, const QRect& rect, QIcon::Mode mode, [[maybe_unused]] QIcon::State state) override
+    {
+        const int size = qMin(rect.width(), rect.height());
+        painter->save();
+        // the glyphs are opaque
+        QColor color = m_color();
+        painter->setOpacity(painter->opacity() * opacity(mode) * color.alphaF());
+        color.setAlpha(255);
+        painter->drawPixmap(QPointF(rect.x() + (rect.width() - size) / 2.0, rect.y() + (rect.height() - size) / 2.0),
+                            Glyphs::pixmap(m_name, size, color, painter->device()->devicePixelRatioF()));
+        painter->restore();
+    }
+
+    QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override
+    {
+        QPixmap result(size);
+        result.fill(Qt::transparent);
+        QPainter painter(&result);
+        paint(&painter, QRect(QPoint(0, 0), size), mode, state);
+        return result;
+    }
+
+    QIconEngine* clone() const override { return new GlyphEngine(m_name, m_color); }
+
+   private:
+    static qreal opacity(QIcon::Mode mode) { return mode == QIcon::Disabled ? 0.35 : 1; }
+
+    QString m_name;
+    std::function<QColor()> m_color;
+};
 }  // namespace
+
+QIcon Glyphs::icon(const QString& name, std::function<QColor()> color)
+{
+    return QIcon(new GlyphEngine(name, std::move(color)));
+}
+
+QColor Glyphs::mutedColor()
+{
+    QColor color = QApplication::palette().color(QPalette::Text);
+    color.setAlphaF(0.5F);
+    return color;
+}
 
 QPixmap Glyphs::pixmap(const QString& name, int size, const QColor& color, qreal devicePixelRatio)
 {

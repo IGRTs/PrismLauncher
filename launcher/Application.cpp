@@ -78,8 +78,8 @@
 
 #include "ui/dialogs/CustomMessageBox.h"
 
-#include "ui/modern/ModernStyle.h"
 #include "ui/modern/DialogButtonWidths.h"
+#include "ui/modern/ModernStyle.h"
 #include "ui/modern/SmoothScroll.h"
 #include "ui/pagedialog/PageDialog.h"
 
@@ -841,6 +841,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         m_settings->registerSetting("ConsoleWindowState", "");
         m_settings->registerSetting("InfoFrameHeight", 150);
+        m_settings->registerSetting("DetailsPanelWidth", 296);
         m_settings->registerSetting("ConsoleWindowGeometry", "");
         m_settings->registerSetting("GalleryWindowGeometry", "");
 

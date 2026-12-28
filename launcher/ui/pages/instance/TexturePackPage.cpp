@@ -56,15 +56,8 @@ TexturePackPage::TexturePackPage(MinecraftInstance* instance, TexturePackFolderM
     connect(m_ui->actionUpdateItem, &QAction::triggered, this, &TexturePackPage::updateTexturePacks);
     m_ui->actionsToolbar->insertActionBefore(m_ui->actionAddItem, m_ui->actionUpdateItem);
 
-    auto* updateMenu = new QMenu(this);
-
-    auto* update = updateMenu->addAction(m_ui->actionUpdateItem->text());
-    connect(update, &QAction::triggered, this, &TexturePackPage::updateTexturePacks);
-
-    updateMenu->addAction(m_ui->actionResetItemMetadata);
     connect(m_ui->actionResetItemMetadata, &QAction::triggered, this, &TexturePackPage::deleteTexturePackMetadata);
-
-    m_ui->actionUpdateItem->setMenu(updateMenu);
+    m_ui->actionsToolbar->insertActionAfter(m_ui->actionUpdateItem, m_ui->actionResetItemMetadata);
 
     m_ui->actionChangeVersion->setToolTip(tr("Change a texture pack's version."));
     connect(m_ui->actionChangeVersion, &QAction::triggered, this, &TexturePackPage::changeTexturePackVersion);
@@ -76,12 +69,12 @@ TexturePackPage::TexturePackPage(MinecraftInstance* instance, TexturePackFolderM
     m_ui->actionsToolbar->insertActionAfter(m_ui->actionLockUpdates, m_ui->actionUnlockUpdates);
 }
 
-void TexturePackPage::updateFrame(const QModelIndex& current)
+DetailsPanel::Details TexturePackPage::details(Resource& resource) const
 {
-    auto sourceCurrent = m_filterModel->mapToSource(current);
-    int row = sourceCurrent.row();
-    auto& rp = m_model->at(row);
-    m_ui->frame->updateWithTexturePack(rp);
+    const auto& pack = static_cast<const TexturePack&>(resource);
+    auto result = ExternalResourcesPage::details(resource);
+    result.description = pack.description();
+    return result;
 }
 
 void TexturePackPage::downloadTexturePacks()
@@ -96,9 +89,8 @@ void TexturePackPage::downloadDialogFinished(int result)
 {
     if (result != 0) {
         ConcurrentTask tasks("Download Texture Packs", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(&tasks, &Task::failed, this, [this](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-        });
+        connect(&tasks, &Task::failed, this,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
         connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
             QStringList warnings = tasks.warnings();
             if (warnings.count()) {
@@ -173,9 +165,8 @@ void TexturePackPage::updateTexturePacks()
 
     if (updateDialog.exec() != 0) {
         ConcurrentTask tasks("Download Texture Packs", APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
-        connect(&tasks, &Task::failed, this, [this](const QString& reason) {
-            CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show();
-        });
+        connect(&tasks, &Task::failed, this,
+                [this](const QString& reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
         connect(&tasks, &Task::succeeded, this, [this, &tasks]() {
             QStringList warnings = tasks.warnings();
             if (warnings.count()) {

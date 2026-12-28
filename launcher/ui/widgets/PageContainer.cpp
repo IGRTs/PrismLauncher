@@ -40,6 +40,7 @@
 #include "PageContainer_p.h"
 
 #include <QDialogButtonBox>
+#include <QFontInfo>
 #include <QGridLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -49,6 +50,7 @@
 #include <QSortFilterProxyModel>
 #include <QStackedLayout>
 #include <QStyledItemDelegate>
+#include <QToolBar>
 #include <QUrl>
 #include <utility>
 
@@ -294,7 +296,9 @@ void PageContainer::useWindowFrame(QSize minimumSize)
         if (auto* mainWindow = qobject_cast<QMainWindow*>(widget)) {
             // keep the content away from the tool bar at its right
             if (mainWindow->centralWidget() != nullptr && mainWindow->centralWidget()->layout() != nullptr) {
-                mainWindow->centralWidget()->layout()->setContentsMargins(0, 0, 12, 0);
+                const auto* toolBar = mainWindow->findChild<QToolBar*>(QString(), Qt::FindDirectChildrenOnly);
+                const bool hasToolBar = toolBar != nullptr && !toolBar->isHidden();
+                mainWindow->centralWidget()->layout()->setContentsMargins(0, 0, hasToolBar ? 12 : 0, 0);
             }
         } else if (widget->layout() != nullptr) {
             widget->layout()->setContentsMargins(0, 0, 0, 0);
@@ -336,12 +340,29 @@ void PageContainer::hidePageList()
 
 void PageContainer::updateHeader()
 {
+    QString title = m_currentPage != nullptr ? m_currentPage->displayName() : QString();
     if (m_frame != nullptr && m_pageListHidden) {
         // the title is usually above the page list
-        m_header->setText(window()->windowTitle());
-    } else {
-        m_header->setText(m_currentPage != nullptr ? m_currentPage->displayName() : QString());
+        title = window()->windowTitle();
     }
+    const QString summary = m_currentPage != nullptr ? m_currentPage->summary() : QString();
+    if (summary.isEmpty()) {
+        m_header->setTextFormat(Qt::PlainText);
+        m_header->setText(title);
+        return;
+    }
+    QColor color = palette().color(QPalette::WindowText);
+    color.setAlphaF(0.6F);
+    m_header->setTextFormat(Qt::RichText);
+    m_header->setText(
+        QStringLiteral("%1&nbsp;&nbsp; <span style='font-size: %2pt; font-weight: 400; color: rgba(%3, %4, %5, %6)'>%7</span>")
+            .arg(title.toHtmlEscaped())
+            .arg(QFontInfo(font()).pointSizeF())
+            .arg(color.red())
+            .arg(color.green())
+            .arg(color.blue())
+            .arg(color.alphaF())
+            .arg(summary.toHtmlEscaped()));
 }
 
 void PageContainer::showPage(int row)

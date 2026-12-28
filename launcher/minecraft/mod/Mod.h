@@ -63,6 +63,8 @@ class Mod : public Resource {
     auto issueTracker() const -> QString;
     auto side() const -> QString;
     auto loaders() const -> QString;
+    /// The ones that the platform tells, or the one that the file is for
+    auto loaderTypes() const -> QList<ModLoaderType>;
     auto mcVersions() const -> QStringList;
     auto mcVersionsString() const -> QString;
     auto releaseType() const -> QString;

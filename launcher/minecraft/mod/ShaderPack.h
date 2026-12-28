@@ -51,6 +51,8 @@ class ShaderPack : public Resource {
 
     bool valid() const override;
 
+    QIcon fallbackIcon() const override { return QIcon::fromTheme("shaderpacks"); }
+
    protected:
     mutable QMutex m_data_lock;
 

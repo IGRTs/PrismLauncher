@@ -97,6 +97,7 @@ class PageContainer : public QWidget, public BasePageContainer {
     const QList<BasePage*>& getPages() const;
 
     void refreshContainer() override;
+    void refreshHeader() override { updateHeader(); }
     virtual void setParentContainer(BasePageContainer* container) { m_container = container; };
 
     void changeEvent(QEvent*) override;

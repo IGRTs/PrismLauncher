@@ -182,6 +182,10 @@ class ResourceFolderModel : public QAbstractListModel {
     SortType columnToSortKey(size_t column) const;
     QList<QHeaderView::ResizeMode> columnResizeModes() const { return m_columnResizeModes; }
 
+    /// The sort roles from this one on are for the given type of sorting, whatever the column is. Of what is equal, the names are sorted.
+    static constexpr int SortTypeRole = Qt::UserRole + 100;
+    static constexpr int sortRole(SortType type) { return SortTypeRole + static_cast<int>(type); }
+
     class ProxyModel : public QSortFilterProxyModel {
        public:
         explicit ProxyModel(QObject* parent = nullptr) : QSortFilterProxyModel(parent) {}
@@ -260,9 +264,8 @@ class ResourceFolderModel : public QAbstractListModel {
     QStringList m_columnNamesTranslated = {
         "", tr("Name"), tr("Version"), tr("Last Modified"), tr("Provider"), tr("Size"), tr("File Name")
     };
-    QList<QHeaderView::ResizeMode> m_columnResizeModes = { QHeaderView::Fixed,       QHeaderView::Stretch,
-                                                           QHeaderView::Interactive, QHeaderView::Interactive,
-                                                           QHeaderView::Interactive, QHeaderView::Interactive,
+    QList<QHeaderView::ResizeMode> m_columnResizeModes = { QHeaderView::Fixed,       QHeaderView::Stretch,     QHeaderView::Interactive,
+                                                           QHeaderView::Interactive, QHeaderView::Interactive, QHeaderView::Interactive,
                                                            QHeaderView::Interactive };
     QList<bool> m_columnsHideable = { false, false, true, true, true, true, true };
 

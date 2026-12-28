@@ -8,6 +8,7 @@
  */
 #pragma once
 
+#include <QColor>
 #include <QRectF>
 
 #include "modplatform/ModIndex.h"
@@ -19,5 +20,6 @@ class QPainter;
 namespace VersionBadge {
 constexpr int Size = 22;
 
+QColor color(const ModPlatform::IndexedVersionType& type);
 void paint(QPainter& painter, const QRectF& circle, const ModPlatform::IndexedVersionType& type, const QFont& font);
 }  // namespace VersionBadge

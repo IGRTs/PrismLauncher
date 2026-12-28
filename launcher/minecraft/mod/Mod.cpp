@@ -207,20 +207,29 @@ auto Mod::homepage() const -> QString
     return metaUrl;
 }
 
-auto Mod::loaders() const -> QString
+auto Mod::loaderTypes() const -> QList<ModLoaderType>
 {
+    QList<ModLoaderType> result;
     if (metadata()) {
-        QStringList loaders;
-        auto modLoaders = metadata()->loaders;
         for (const auto loader : ModLoaderType::all()) {
-            if (modLoaders.contains(loader)) {
-                loaders << loader.toString();
+            if (metadata()->loaders.contains(loader)) {
+                result << loader;
             }
         }
-        return loaders.join(", ");
     }
+    if (result.isEmpty() && details().loader.isValid()) {
+        result << details().loader;
+    }
+    return result;
+}
 
-    return {};
+auto Mod::loaders() const -> QString
+{
+    QStringList loaders;
+    for (const auto loader : loaderTypes()) {
+        loaders << loader.toString();
+    }
+    return loaders.join(", ");
 }
 
 auto Mod::side() const -> QString

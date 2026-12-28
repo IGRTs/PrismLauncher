@@ -41,7 +41,9 @@
 #include "minecraft/MinecraftInstance.h"
 #include "ui/pages/BasePage.h"
 
+class DetailsPanel;
 class QMenu;
+class QSortFilterProxyModel;
 class WorldList;
 namespace Ui {
 class WorldListPage;
@@ -59,6 +61,7 @@ class WorldListPage : public QMainWindow, public BasePage {
     QString id() const override { return "worlds"; }
     QString helpPage() const override { return "Worlds"; }
     bool shouldDisplay() const override;
+    QString summary() const override;
     void retranslate() override;
 
     void openedImpl() override;
@@ -78,11 +81,18 @@ class WorldListPage : public QMainWindow, public BasePage {
     bool isWorldSafe(QModelIndex index);
     bool worldSafetyNagQuestion(const QString& actionType);
     void populateWorldToolsMenu();
+    void createList();
+    void createActions();
+    void createPanel();
+    void updatePanel();
+    void updateSummary();
     void launchWorldTool(const QString& name, const QString& command);
 
    private:
     Ui::WorldListPage* m_ui;
     WorldList* m_worlds;
+    QSortFilterProxyModel* m_proxy = nullptr;
+    DetailsPanel* m_panel = nullptr;
     QMenu* m_worldToolsMenu = nullptr;
 
     std::unique_ptr<DataPackFolderModel> m_datapackModel;
