@@ -4,13 +4,14 @@
 #include "CustomMessageBox.h"
 #include "Json.h"
 #include "ProgressDialog.h"
+#include "ResourceUpdateList.h"
 #include "ScrollMessageBox.h"
 #include "StringUtils.h"
 #include "minecraft/mod/tasks/GetModDependenciesTask.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/flame/FlameAPI.h"
 #include "tasks/SequentialTask.h"
-#include "ui_ReviewMessageBox.h"
+#include "ui/widgets/ProjectDescriptionPage.h"
 
 #include "Markdown.h"
 
@@ -23,10 +24,12 @@
 #include "modplatform/flame/FlameCheckUpdate.h"
 #include "modplatform/modrinth/ModrinthCheckUpdate.h"
 
-#include <QClipboard>
-#include <QShortcut>
-#include <QTextBrowser>
-#include <QTreeWidgetItem>
+#include <QDialogButtonBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QScreen>
+#include <QVBoxLayout>
 
 #include <optional>
 
@@ -56,7 +59,7 @@ ResourceUpdateDialog::ResourceUpdateDialog(QWidget* parent,
                                            bool includeDeps,
                                            QSet<ModLoaderType> loadersList,
                                            std::vector<ModPlatform::IndexedVersionType> releaseTypes)
-    : ReviewMessageBox(parent, tr("Confirm resources to update"), "")
+    : QDialog(parent)
     , m_parent(parent)
     , m_resourceModel(resourceModel)
     , m_candidates(searchFor)
@@ -66,15 +69,126 @@ ResourceUpdateDialog::ResourceUpdateDialog(QWidget* parent,
     , m_loadersList(std::move(loadersList))
     , m_releaseTypes(std::move(releaseTypes))
 {
-    ReviewMessageBox::setGeometry(0, 0, 800, 600);
+    setWindowTitle(tr("Confirm resources to update"));
+    createWidgets();
 
     if (m_releaseTypes.empty()) {
         auto settingVal = APPLICATION->settings()->get("ModUpdateReleaseTypes");
         m_releaseTypes = ModPlatform::IndexedVersionType::fromStringList(Json::toStringList(settingVal.toString()));
     }
+}
 
-    ui->explainLabel->setText(tr("You're about to update the following resources:"));
-    ui->onlyCheckedLabel->setText(tr("Only resources with a check will be updated!"));
+void ResourceUpdateDialog::createWidgets()
+{
+    setModal(true);
+    setSizeGripEnabled(true);
+
+    m_list = new ResourceUpdateList(this);
+    connect(m_list, &ResourceUpdateList::checkedChanged, this, &ResourceUpdateDialog::updateSummary);
+    connect(m_list, &ResourceUpdateList::viewRequested, this, &ResourceUpdateDialog::showChangelog);
+
+    // changelog, beside the list
+    m_changelogPanel = new QWidget(this);
+    m_changelogTitle = new QLabel(m_changelogPanel);
+    m_changelogTitle->setWordWrap(true);
+    m_changelogTitle->setTextFormat(Qt::PlainText);
+    QFont titleFont = font();
+    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.12);
+    titleFont.setWeight(QFont::DemiBold);
+    m_changelogTitle->setFont(titleFont);
+    m_changelogDetails = new QLabel(m_changelogPanel);
+    m_changelogDetails->setWordWrap(true);
+    m_changelogDetails->setTextFormat(Qt::PlainText);
+    m_changelogDetails->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_changelogDetails->setForegroundRole(QPalette::PlaceholderText);
+    m_changelog = new ProjectDescriptionPage(m_changelogPanel);
+    m_changelog->setOpenExternalLinks(true);
+    auto* hideButton = new QPushButton(tr("Hide"), m_changelogPanel);
+    hideButton->setAutoDefault(false);
+    connect(hideButton, &QPushButton::clicked, this, [this] { showChangelog(-1); });
+
+    auto* titles = new QVBoxLayout();
+    titles->setSpacing(3);
+    titles->addWidget(m_changelogTitle);
+    titles->addWidget(m_changelogDetails);
+    auto* panelHeader = new QHBoxLayout();
+    panelHeader->addLayout(titles, 1);
+    panelHeader->addWidget(hideButton, 0, Qt::AlignTop);
+    auto* panelLayout = new QVBoxLayout(m_changelogPanel);
+    panelLayout->setContentsMargins(6, 0, 0, 0);
+    panelLayout->setSpacing(10);
+    panelLayout->addLayout(panelHeader);
+    panelLayout->addWidget(m_changelog, 1);
+    m_changelogPanel->hide();
+
+    auto* contents = new QHBoxLayout();
+    contents->addWidget(m_list, 13);
+    contents->addWidget(m_changelogPanel, 8);
+
+    // actions
+    m_dependenciesButton = new QPushButton(tr("Toggle Dependencies"), this);
+    m_dependenciesButton->setAutoDefault(false);
+    m_dependenciesButton->hide();
+    connect(m_dependenciesButton, &QPushButton::clicked, m_list, &ResourceUpdateList::toggleDependencies);
+    m_summary = new QLabel(this);
+    auto* buttons = new QDialogButtonBox(this);
+    m_updateButton = buttons->addButton(tr("Update"), QDialogButtonBox::AcceptRole);
+    m_updateButton->setDefault(true);
+    buttons->addButton(tr("Cancel"), QDialogButtonBox::RejectRole)->setAutoDefault(false);
+    connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto* actions = new QHBoxLayout();
+    actions->addWidget(m_dependenciesButton);
+    actions->addSpacing(6);
+    actions->addWidget(m_summary, 1);
+    actions->addWidget(buttons);
+
+    auto* layout = new QVBoxLayout(this);
+    layout->addWidget(new QLabel(tr("You're about to update the following resources:"), this));
+    layout->addLayout(contents, 1);
+    layout->addLayout(actions);
+
+    const QSize available = screen()->availableSize() * 0.9;
+    resize(QSize(1100, 660).boundedTo(available));
+    m_list->setFocus();
+}
+
+void ResourceUpdateDialog::updateSummary()
+{
+    const int checked = m_list->checkedCount();
+    m_summary->setText(tr("%1 of %2 selected").arg(QString::number(checked), QString::number(m_list->count())));
+    m_updateButton->setEnabled(checked > 0);
+}
+
+void ResourceUpdateDialog::showChangelog(int number)
+{
+    m_list->setViewed(number);
+    m_changelogPanel->setVisible(number >= 0);
+    if (number < 0) {
+        return;
+    }
+    const auto& [update, requiredBy, icon, hasProjectIcon] = m_list->entry(number);
+    const bool modrinth = update.provider == ModPlatform::ResourceProvider::MODRINTH;
+
+    m_changelogTitle->setText(update.name);
+    QString details = QStringLiteral("%1 \u2192 %2\n%3")
+                          .arg(update.oldVersion, update.newVersion, ModPlatform::ProviderCapabilities::readableName(update.provider));
+    if (update.newVersionType.has_value() && update.newVersionType->isValid()) {
+        details += QStringLiteral(" \u00b7 ") + update.newVersionType->toString();
+    }
+    if (!requiredBy.isEmpty()) {
+        details += '\n' + tr("Required by: %1").arg(requiredBy.join(", "));
+    }
+    m_changelogDetails->setText(details);
+
+    m_changelog->flush();
+    m_changelog->setMetaEntry(modrinth ? "ModrinthPacks" : "FlameMods");
+    if (update.changelog.trimmed().isEmpty()) {
+        m_changelog->setPlainText(tr("The author did not write a changelog for this version."));
+    } else {
+        const QString text = modrinth ? markdownToHTML(update.changelog.toUtf8()) : update.changelog;
+        m_changelog->setHtml(StringUtils::htmlListPatch(text));
+    }
 }
 
 void ResourceUpdateDialog::checkCandidates()
@@ -161,7 +275,6 @@ void ResourceUpdateDialog::checkCandidates()
             qDebug() << QString("Mod %1 has an update available!").arg(updatable.name);
 
             appendResource(updatable);
-            m_tasks.insert(updatable.name, updatable.download);
         }
         selectedVers.append(m_modrinthCheckTask->getDependencies());
     }
@@ -173,7 +286,6 @@ void ResourceUpdateDialog::checkCandidates()
             qDebug() << QString("Mod %1 has an update available!").arg(updatable.name);
 
             appendResource(updatable);
-            m_tasks.insert(updatable.name, updatable.download);
         }
         selectedVers.append(m_flameCheckTask->getDependencies());
     }
@@ -236,8 +348,7 @@ void ResourceUpdateDialog::checkCandidates()
                     warnings = depTask->warnings();
                 }
                 if (warnings.count()) {
-                    CustomMessageBox::selectable(this, tr("Warnings"),
-                                                 warnings.join('\n') + "\nThe mod may not work correctly without it.",
+                    CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n') + "\nThe mod may not work correctly without it.",
                                                  QMessageBox::Warning)
                         ->exec();
                 }
@@ -272,26 +383,17 @@ void ResourceUpdateDialog::checkCandidates()
                 };
 
                 appendResource(updatable, requiredByNames);
-                m_tasks.insert(updatable.name, updatable.download);
             }
         }
     }
 
     // If there's no resource to be updated
-    if (ui->modTreeWidget->topLevelItem(0)->childCount() == 0) {
+    if (m_list->isEmpty()) {
         m_noUpdates = true;
     } else {
-        // FIXME: Find a more efficient way of doing this!
-
-        // Sort major items in alphabetical order (also sorts the children unfortunately)
-        ui->modTreeWidget->topLevelItem(0)->sortChildren(0, Qt::SortOrder::AscendingOrder);
-
-        // Re-sort the children
-        auto* item = ui->modTreeWidget->topLevelItem(0)->child(0);
-        for (int i = 1; item != nullptr; ++i) {
-            item->sortChildren(0, Qt::SortOrder::DescendingOrder);
-            item = ui->modTreeWidget->topLevelItem(0)->child(i);
-        }
+        m_list->finish();
+        m_dependenciesButton->setVisible(m_list->hasDependencies());
+        updateSummary();
     }
 
     if (m_aborted || m_noUpdates) {
@@ -462,85 +564,21 @@ void ResourceUpdateDialog::onMetadataFailed(Resource* resource, bool tryOthers, 
     }
 }
 
-void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, QStringList requiredBy)
+void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, const QStringList& requiredBy)
 {
-    auto* itemTop = new QTreeWidgetItem(ui->modTreeWidget->topLevelItem(0));
-    itemTop->setCheckState(0, info.enabled ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
-    if (!info.enabled) {
-        itemTop->setToolTip(0, tr("Mod was disabled as it may be already installed."));
+    // resources that were not installed do not have a file with an icon
+    Resource* installed = nullptr;
+    if (requiredBy.isEmpty()) {
+        const auto project = info.download->getPack()->addonId;
+        const auto found = std::ranges::find_if(m_candidates, [&info, &project](Resource* resource) {
+            return resource->metadata() && resource->metadata()->provider == info.provider && resource->metadata()->projectId == project;
+        });
+        installed = found != m_candidates.end() ? *found : nullptr;
     }
-    itemTop->setText(0, info.name);
-    itemTop->setExpanded(true);
-
-    auto* providerItem = new QTreeWidgetItem(itemTop);
-    QString providerName = ModPlatform::ProviderCapabilities::readableName(info.provider);
-    providerItem->setText(0, tr("Provider: %1").arg(providerName));
-    providerItem->setData(0, Qt::UserRole, providerName);
-
-    auto* oldVersionItem = new QTreeWidgetItem(itemTop);
-    oldVersionItem->setText(0, tr("Old version: %1").arg(info.oldVersion));
-    oldVersionItem->setData(0, Qt::UserRole, info.oldVersion);
-
-    auto* newVersionItem = new QTreeWidgetItem(itemTop);
-    newVersionItem->setText(0, tr("New version: %1").arg(info.newVersion));
-    newVersionItem->setData(0, Qt::UserRole, info.newVersion);
-
-    if (info.newVersionType.has_value()) {
-        auto* newVersionTypeItem = new QTreeWidgetItem(itemTop);
-        newVersionTypeItem->setText(0, tr("New Version Type: %1").arg(info.newVersionType.value().toString()));
-        newVersionTypeItem->setData(0, Qt::UserRole, info.newVersionType.value().toString());
-    }
-
-    if (!requiredBy.isEmpty()) {
-        auto* requiredByItem = new QTreeWidgetItem(itemTop);
-        if (requiredBy.length() == 1) {
-            requiredByItem->setText(0, tr("Required by: %1").arg(requiredBy.back()));
-            requiredByItem->setData(0, Qt::UserRole, requiredBy.back());
-        } else {
-            requiredByItem->setText(0, tr("Required by:"));
-            for (const auto& req : requiredBy) {
-                auto* reqItem = new QTreeWidgetItem(requiredByItem);
-                reqItem->setText(0, req);
-            }
-        }
-
-        ui->toggleDepsButton->show();
-        m_deps << itemTop;
-    }
-
-    auto* changelogItem = new QTreeWidgetItem(itemTop);
-    changelogItem->setText(0, tr("Changelog of the latest version"));
-
-    auto* changelog = new QTreeWidgetItem(changelogItem);
-    auto* changelogArea = new QTextBrowser();
-
-    QString text = info.changelog;
-    changelog->setData(0, Qt::UserRole, text);
-    if (info.provider == ModPlatform::ResourceProvider::MODRINTH) {
-        text = markdownToHTML(info.changelog.toUtf8());
-    }
-
-    changelogArea->setHtml(StringUtils::htmlListPatch(text));
-    changelogArea->setOpenExternalLinks(true);
-    changelogArea->setLineWrapMode(QTextBrowser::LineWrapMode::WidgetWidth);
-    changelogArea->setVerticalScrollBarPolicy(Qt::ScrollBarPolicy::ScrollBarAsNeeded);
-
-    ui->modTreeWidget->setItemWidget(changelog, 0, changelogArea);
+    m_list->append(info, requiredBy, installed);
 }
 
 auto ResourceUpdateDialog::getTasks() const -> QList<ResourceDownloadTask::Ptr>
 {
-    QList<ResourceDownloadTask::Ptr> list;
-
-    auto* item = ui->modTreeWidget->topLevelItem(0)->child(0);
-
-    for (int i = 1; item != nullptr; ++i) {
-        if (item->checkState(0) == Qt::CheckState::Checked) {
-            list.push_back(m_tasks.find(item->text(0)).value());
-        }
-
-        item = ui->modTreeWidget->topLevelItem(0)->child(i);
-    }
-
-    return list;
+    return m_list->checkedTasks();
 }

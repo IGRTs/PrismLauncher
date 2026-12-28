@@ -1,7 +1,8 @@
 #pragma once
 
+#include <QDialog>
+
 #include "ResourceDownloadTask.h"
-#include "ReviewMessageBox.h"
 #include "minecraft/ModLoaderType.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/CheckUpdateTask.h"
@@ -11,8 +12,12 @@ class Mod;
 class ModrinthCheckUpdate;
 class FlameCheckUpdate;
 class ConcurrentTask;
+class ProjectDescriptionPage;
+class QLabel;
+class QPushButton;
+class ResourceUpdateList;
 
-class ResourceUpdateDialog final : public ReviewMessageBox {
+class ResourceUpdateDialog final : public QDialog {
     Q_OBJECT
    public:
     explicit ResourceUpdateDialog(QWidget* parent,
@@ -25,7 +30,7 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
 
     void checkCandidates();
 
-    void appendResource(const CheckUpdateTask::Update& info, QStringList requiredBy = {});
+    void appendResource(const CheckUpdateTask::Update& info, const QStringList& requiredBy = {});
 
     QList<ResourceDownloadTask::Ptr> getTasks() const;
     auto indexDir() const -> QDir { return m_resourceModel->indexDir(); }
@@ -35,6 +40,10 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
 
    private:
     auto ensureMetadata() -> bool;
+    void createWidgets();
+    void updateSummary();
+    /// Shows it beside the list, or hides it with -1
+    void showChangelog(int number);
 
    private slots:
     void onMetadataEnsured(Resource* resource);
@@ -58,7 +67,6 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
     QList<std::tuple<Resource*, QString>> m_failedMetadata;
     QList<std::tuple<Resource*, QString, QUrl>> m_failedCheckUpdate;
 
-    QHash<QString, ResourceDownloadTask::Ptr> m_tasks;
     MinecraftInstance* m_instance;
 
     bool m_noUpdates = false;
@@ -66,4 +74,13 @@ class ResourceUpdateDialog final : public ReviewMessageBox {
     bool m_includeDeps = false;
     QSet<ModLoaderType> m_loadersList;
     std::vector<ModPlatform::IndexedVersionType> m_releaseTypes;
+
+    ResourceUpdateList* m_list;
+    QWidget* m_changelogPanel;
+    QLabel* m_changelogTitle;
+    QLabel* m_changelogDetails;
+    ProjectDescriptionPage* m_changelog;
+    QPushButton* m_dependenciesButton;
+    QPushButton* m_updateButton;
+    QLabel* m_summary;
 };

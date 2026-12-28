@@ -622,4 +622,74 @@
         <translation>Não foi possível enviar %1 capturas para a %2.</translation>
     </message>
 </context>
+<context>
+    <name>ResourceUpdateList</name>
+    <message>
+        <source>Current version</source>
+        <translation>Versão atual</translation>
+    </message>
+    <message>
+        <source>New version</source>
+        <translation>Nova versão</translation>
+    </message>
+    <message>
+        <source>Changelog</source>
+        <translation>Alterações</translation>
+    </message>
+    <message>
+        <source>Project</source>
+        <translation>Projeto</translation>
+    </message>
+    <message>
+        <source>Select all or none</source>
+        <translation>Selecionar tudo ou nada</translation>
+    </message>
+    <message>
+        <source>Required by: %1</source>
+        <translation>Necessário para: %1</translation>
+    </message>
+    <message>
+        <source>This resource is disabled.</source>
+        <translation>Este recurso está desativado.</translation>
+    </message>
+    <message>
+        <source>Not selected, as it may be already installed.</source>
+        <translation>Não selecionado, pois talvez já esteja instalado.</translation>
+    </message>
+    <message>
+        <source>View</source>
+        <translation>Ver</translation>
+    </message>
+</context>
+<context>
+    <name>ResourceUpdateDialog</name>
+    <message>
+        <source>Hide</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <source>Toggle Dependencies</source>
+        <translation>Alternar dependências</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Atualizar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>%1 of %2 selected</source>
+        <translation>%1 de %2 selecionados</translation>
+    </message>
+    <message>
+        <source>Required by: %1</source>
+        <translation>Necessário para: %1</translation>
+    </message>
+    <message>
+        <source>The author did not write a changelog for this version.</source>
+        <translation>O autor não escreveu um registro de alterações para esta versão.</translation>
+    </message>
+</context>
 </TS>

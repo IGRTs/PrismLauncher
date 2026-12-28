@@ -69,6 +69,8 @@ const QHash<QString, QString>& glyphs()
         { "restore", "<rect x='4' y='8' width='12' height='12' rx='2.5'/><path d='M8.5 4H17a3 3 0 0 1 3 3v8.5'/>" },
         { "close", "<path d='M6 6l12 12'/><path d='M18 6 6 18'/>" },
         { "user", "<path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/>" },
+        { "arrow-right", "<path d='M5 12h14'/><path d='m13 6 6 6-6 6'/>" },
+        { "panel", "<rect x='3' y='3' width='18' height='18' rx='2'/><path d='M15 3v18'/><path d='m10 15-3-3 3-3'/>" },
         { "ban", "<circle cx='12' cy='12' r='10'/><path d='m4.9 4.9 14.2 14.2'/>" },
         { "cape", "<path d='M8 3h8l3 17c-2 1.3-4.5 2-7 2s-5-.7-7-2z'/><path d='M8 3c0 2 1.8 3 4 3s4-1 4-3'/>" },
         { "cloud", "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/>" },
