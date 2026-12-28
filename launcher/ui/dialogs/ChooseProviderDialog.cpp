@@ -39,6 +39,8 @@ ChooseProviderDialog::~ChooseProviderDialog()
 void ChooseProviderDialog::setDescription(QString desc)
 {
     ui->explanationLabel->setText(desc);
+    // translated texts may need more space than what the form has
+    adjustSize();
 }
 
 void ChooseProviderDialog::skipOne()
