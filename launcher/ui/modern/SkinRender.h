@@ -19,4 +19,9 @@ namespace SkinRender {
  * @param height of the player, in device independent pixels
  */
 QPixmap player(const QImage& texture, bool slimArms, int height, qreal devicePixelRatio);
+/// The same, but seen from behind and wearing a cape, whose texture may be null
+QPixmap playerFromBehind(const QImage& texture, const QImage& cape, bool slimArms, int height, qreal devicePixelRatio);
+
+/// The side of a cape that is seen when somebody wears it. Null if the texture is not from a cape.
+QImage capeBack(const QImage& texture);
 }  // namespace SkinRender

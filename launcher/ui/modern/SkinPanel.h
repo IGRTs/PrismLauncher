@@ -8,6 +8,8 @@
  */
 #pragma once
 
+#include <QHash>
+#include <QImage>
 #include <QList>
 #include <functional>
 #include <memory>
@@ -17,15 +19,19 @@
 #include "minecraft/skins/SkinModel.h"
 
 class AccountButton;
+class CapeTile;
+class HeaderTab;
 class ModernButton;
 class QGridLayout;
 class QLabel;
 class QMenu;
+class QScrollArea;
+class QToolButton;
 class SkinList;
 class SkinStage;
 class SkinTile;
 
-/// Shows the skin of the active account and all of the other ones. A skin is only used after confirming it.
+/// Shows the skin of the active account, all of the other ones and its capes. A skin or a cape is only used after confirming it.
 class SkinPanel : public Panel {
     Q_OBJECT
    public:
@@ -56,6 +62,9 @@ class SkinPanel : public Panel {
     void retranslate();
     /// Creates the tiles again
     void rebuild();
+    void rebuildCapes();
+    /// Changes between the skins and the capes
+    void showCapes(bool show);
     /// Updates everything according to the look that is shown
     void refresh();
     Look usedLook() const;
@@ -63,6 +72,8 @@ class SkinPanel : public Panel {
     bool canApply() const;
 
     void setLook(const Look& look);
+    /// Changes the options of the skin that is shown, which are remembered
+    void changeLook(const Look& look);
     void apply();
     void populateOptions();
     void loadCapes();
@@ -77,8 +88,12 @@ class SkinPanel : public Panel {
     bool m_pending = false;
     // account changes are ignored meanwhile
     bool m_suspended = false;
+    bool m_showsCapes = false;
+    bool m_loadingCapes = false;
+    QHash<QString, QImage> m_capes;
 
-    QLabel* m_title;
+    HeaderTab* m_skinsTab;
+    HeaderTab* m_capesTab;
     ModernButton* m_addButton;
     SkinStage* m_stage;
     ModernButton* m_undoButton;
@@ -87,6 +102,11 @@ class SkinPanel : public Panel {
     ModernButton* m_optionsButton;
     QGridLayout* m_grid;
     QList<SkinTile*> m_tiles;
+    QToolButton* m_addTile = nullptr;
+    QGridLayout* m_capeGrid;
+    QList<CapeTile*> m_capeTiles;
+    QLabel* m_noCapes;
+    QScrollArea* m_scroll;
     QMenu* m_addMenu;
     QAction* m_addFile;
     QAction* m_addUrl;

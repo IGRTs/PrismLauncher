@@ -21,6 +21,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QToolButton>
 
 #include "AccountButton.h"
@@ -58,11 +59,15 @@ class SkinStage : public QWidget {
         setAttribute(Qt::WA_TransparentForMouseEvents);
     }
 
-    void setSkin(const QImage& texture, bool slimArms)
+    /// @param behind whether the player shows the cape, instead of the face
+    void setSkin(const QImage& texture, bool slimArms, const QImage& cape, bool behind)
     {
-        if (texture.cacheKey() != m_texture.cacheKey() || slimArms != m_slimArms) {
+        if (texture.cacheKey() != m_texture.cacheKey() || slimArms != m_slimArms || cape.cacheKey() != m_cape.cacheKey() ||
+            behind != m_behind) {
             m_texture = texture;
             m_slimArms = slimArms;
+            m_cape = cape;
+            m_behind = behind;
             m_player = {};
         }
         update();
@@ -110,7 +115,8 @@ class SkinStage : public QWidget {
 
         constexpr int playerHeight = 212;
         if (m_player.isNull() || m_player.devicePixelRatio() != devicePixelRatioF()) {
-            m_player = SkinRender::player(m_texture, m_slimArms, playerHeight, devicePixelRatioF());
+            m_player = m_behind ? SkinRender::playerFromBehind(m_texture, m_cape, m_slimArms, playerHeight, devicePixelRatioF())
+                                : SkinRender::player(m_texture, m_slimArms, playerHeight, devicePixelRatioF());
         }
         painter.drawPixmap(QPointF(center - m_player.deviceIndependentSize().width() / 2, height() - 20 - playerHeight), m_player);
 
@@ -134,81 +140,121 @@ class SkinStage : public QWidget {
 
    private:
     QImage m_texture;
+    QImage m_cape;
     QPixmap m_player;
     QString m_notice;
     bool m_slimArms = false;
+    bool m_behind = false;
 };
 
-/// A skin from the waist up or, without a texture, the place to add another one
-class SkinTile : public QToolButton {
+/// A name at the top of the panel, which chooses what is listed
+class HeaderTab : public QAbstractButton {
    public:
-    SkinTile(const QString& skin, const QImage& texture, bool slimArms, QWidget* parent)
-        : QToolButton(parent), m_skin(skin), m_texture(texture), m_slimArms(slimArms)
+    explicit HeaderTab(QWidget* parent) : QAbstractButton(parent)
+    {
+        setAttribute(Qt::WA_Hover);
+        setFocusPolicy(Qt::TabFocus);
+        setCheckable(true);
+        setAutoExclusive(true);
+        QFont tabFont = QApplication::font();
+        tabFont.setPointSizeF(10.5);  // 14 pixels
+        tabFont.setWeight(QFont::DemiBold);
+        setFont(tabFont);
+    }
+
+    QSize sizeHint() const override { return { fontMetrics().horizontalAdvance(text()) + 20, 30 }; }
+
+   protected:
+    void paintEvent([[maybe_unused]] QPaintEvent* event) override
+    {
+        constexpr qreal radius = 10;
+        const bool hovered = underMouse() || isDown();
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        if (isChecked() || hovered) {
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(ModernStyle::white(isChecked() ? ModernStyle::ToneHover : ModernStyle::ToneRest));
+            painter.drawRoundedRect(QRectF(rect()), radius, radius);
+        }
+        painter.setPen(ModernStyle::white(isChecked() ? 1 : (hovered ? 0.8 : 0.55)));
+        painter.drawText(rect(), Qt::AlignCenter, text());
+        if (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange)) {
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(ModernStyle::white(0.8), 2));
+            painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), radius - 1, radius - 1);
+        }
+    }
+};
+
+/// Something that can be chosen
+class LookTile : public QToolButton {
+   public:
+    LookTile(const QString& key, const QString& name, QWidget* parent) : QToolButton(parent), m_key(key)
     {
         setAttribute(Qt::WA_Hover);
         setFocusPolicy(Qt::TabFocus);
         setFixedSize(s_tileSize, s_tileSize);
+        setToolTip(name);
+        setAccessibleName(name);
     }
 
-    QString skin() const { return m_skin; }
+    QString key() const { return m_key; }
 
-    void setState(bool shown, bool used, bool slimArms)
+    void setState(bool shown, bool used)
     {
         m_shown = shown;
         m_used = used;
-        if (m_slimArms != slimArms) {
-            m_slimArms = slimArms;
-            m_player = {};
-        }
         update();
     }
 
    protected:
+    /// The corners are already clipped
+    virtual void paintPicture(QPainter& painter, const QRectF& tile) = 0;
+
+    virtual void paintTile(QPainter& painter, const QRectF& tile, bool hovered)
+    {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(ModernStyle::white(m_shown || hovered ? 0.12 : 0.07));
+        painter.drawRoundedRect(tile, s_tileRadius, s_tileRadius);
+        QPainterPath clip;
+        clip.addRoundedRect(tile, s_tileRadius, s_tileRadius);
+        painter.save();
+        painter.setClipPath(clip);
+        paintPicture(painter, tile);
+        painter.restore();
+        if (m_shown) {
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(m_used ? ModernStyle::accentLine() : ModernStyle::Pending, 2));
+            painter.drawRoundedRect(tile.adjusted(1, 1, -1, -1), s_tileRadius - 1, s_tileRadius - 1);
+        }
+        if (m_used) {
+            constexpr int size = 11;
+            const QRectF badge(tile.right() - 21, tile.bottom() - 21, 16, 16);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(ModernStyle::accent());
+            painter.drawEllipse(badge);
+            painter.drawPixmap(badge.center() - QPointF(size, size) / 2,
+                               Glyphs::pixmap("check", size, ModernStyle::onAccent(), devicePixelRatioF()));
+        }
+    }
+
+    void paintGlyph(QPainter& painter, const QRectF& tile, const QString& glyph, int size, qreal strength)
+    {
+        painter.save();
+        painter.setOpacity(painter.opacity() * strength);
+        painter.drawPixmap(tile.center() - QPointF(size, size) / 2, Glyphs::pixmap(glyph, size, Qt::white, devicePixelRatioF()));
+        painter.restore();
+    }
+
     void paintEvent([[maybe_unused]] QPaintEvent* event) override
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         const QRectF tile(rect());
-        const bool hovered = underMouse() || isDown();
-
-        if (m_texture.isNull()) {
-            constexpr int size = 19;
-            QPen dashes(ModernStyle::white(hovered ? 0.45 : 0.26), 1.5, Qt::CustomDashLine, Qt::FlatCap);
-            dashes.setDashPattern({ 3, 2.5 });
-            painter.setPen(dashes);
-            painter.setBrush(ModernStyle::white(hovered ? ModernStyle::ToneRest : 0));
-            painter.drawRoundedRect(tile.adjusted(0.75, 0.75, -0.75, -0.75), s_tileRadius, s_tileRadius);
-            painter.drawPixmap(tile.center() - QPointF(size, size) / 2,
-                               Glyphs::pixmap("plus", size, ModernStyle::white(0.8), devicePixelRatioF()));
-        } else {
-            constexpr int playerHeight = 94;
-            if (m_player.isNull() || m_player.devicePixelRatio() != devicePixelRatioF()) {
-                m_player = SkinRender::player(m_texture, m_slimArms, playerHeight, devicePixelRatioF());
-            }
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(ModernStyle::white(m_shown || hovered ? 0.12 : 0.07));
-            painter.drawRoundedRect(tile, s_tileRadius, s_tileRadius);
-            QPainterPath clip;
-            clip.addRoundedRect(tile, s_tileRadius, s_tileRadius);
-            painter.save();
-            painter.setClipPath(clip);
-            painter.drawPixmap(QPointF(tile.center().x() - m_player.deviceIndependentSize().width() / 2, 6), m_player);
-            painter.restore();
-            if (m_shown) {
-                painter.setBrush(Qt::NoBrush);
-                painter.setPen(QPen(m_used ? ModernStyle::accentLine() : ModernStyle::Pending, 2));
-                painter.drawRoundedRect(tile.adjusted(1, 1, -1, -1), s_tileRadius - 1, s_tileRadius - 1);
-            }
-            if (m_used) {
-                constexpr int size = 11;
-                const QRectF badge(tile.right() - 21, tile.bottom() - 21, 16, 16);
-                painter.setPen(Qt::NoPen);
-                painter.setBrush(ModernStyle::accent());
-                painter.drawEllipse(badge);
-                painter.drawPixmap(badge.center() - QPointF(size, size) / 2,
-                                   Glyphs::pixmap("check", size, ModernStyle::onAccent(), devicePixelRatioF()));
-            }
+        if (!isEnabled()) {
+            painter.setOpacity(0.35);
         }
+        paintTile(painter, tile, isEnabled() && (underMouse() || isDown()));
         if (hasFocus() && window()->testAttribute(Qt::WA_KeyboardFocusChange)) {
             painter.setBrush(Qt::NoBrush);
             painter.setPen(QPen(ModernStyle::white(0.8), 2));
@@ -217,12 +263,91 @@ class SkinTile : public QToolButton {
     }
 
    private:
-    QString m_skin;
+    QString m_key;
+    bool m_shown = false;
+    bool m_used = false;
+};
+
+/// A skin from the waist up
+class SkinTile : public LookTile {
+   public:
+    SkinTile(const QString& skin, const QImage& texture, bool slimArms, QWidget* parent)
+        : LookTile(skin, skin, parent), m_texture(texture), m_slimArms(slimArms)
+    {}
+
+    void setSlimArms(bool slimArms)
+    {
+        if (m_slimArms != slimArms) {
+            m_slimArms = slimArms;
+            m_player = {};
+            update();
+        }
+    }
+
+   protected:
+    void paintPicture(QPainter& painter, const QRectF& tile) override
+    {
+        constexpr int playerHeight = 94;
+        if (m_player.isNull() || m_player.devicePixelRatio() != devicePixelRatioF()) {
+            m_player = SkinRender::player(m_texture, m_slimArms, playerHeight, devicePixelRatioF());
+        }
+        painter.drawPixmap(QPointF(tile.center().x() - m_player.deviceIndependentSize().width() / 2, 6), m_player);
+    }
+
+   private:
     QImage m_texture;
     QPixmap m_player;
     bool m_slimArms;
-    bool m_shown = false;
-    bool m_used = false;
+};
+
+/// The place to add another skin
+class AddTile : public LookTile {
+   public:
+    using LookTile::LookTile;
+
+   protected:
+    void paintTile(QPainter& painter, const QRectF& tile, bool hovered) override
+    {
+        QPen dashes(ModernStyle::white(hovered ? 0.45 : 0.26), 1.5, Qt::CustomDashLine, Qt::FlatCap);
+        dashes.setDashPattern({ 3, 2.5 });
+        painter.setPen(dashes);
+        painter.setBrush(ModernStyle::white(hovered ? ModernStyle::ToneRest : 0));
+        painter.drawRoundedRect(tile.adjusted(0.75, 0.75, -0.75, -0.75), s_tileRadius, s_tileRadius);
+        paintPicture(painter, tile);
+    }
+    void paintPicture(QPainter& painter, const QRectF& tile) override { paintGlyph(painter, tile, "plus", 19, 1); }
+};
+
+/// A cape or, without a key, the choice of not wearing one
+class CapeTile : public LookTile {
+   public:
+    CapeTile(const QString& cape, const QString& name, const QImage& texture, QWidget* parent)
+        : LookTile(cape, name, parent), m_back(SkinRender::capeBack(texture))
+    {}
+
+   protected:
+    void paintPicture(QPainter& painter, const QRectF& tile) override
+    {
+        if (m_back.isNull()) {
+            // the picture of a cape may still be on its way
+            paintGlyph(painter, tile, key().isEmpty() ? "ban" : "cape", 20, key().isEmpty() ? 0.85 : 0.35);
+            return;
+        }
+        // texels have the same number of pixels, so that all of them have the same size
+        constexpr int height = 48;
+        const qreal ratio = devicePixelRatioF();
+        const int texel = qMax(1, static_cast<int>(height * ratio / m_back.height()));
+        const QSizeF size = QSizeF(m_back.size() * texel) / ratio;
+        const QPointF corner = tile.center() - QPointF(size.width(), size.height()) / 2;
+        const QPointF aligned(qRound(corner.x() * ratio) / ratio, qRound(corner.y() * ratio) / ratio);
+        QPainterPath clip;
+        clip.addRoundedRect(QRectF(aligned, size), 2, 2);
+        painter.setClipPath(clip, Qt::IntersectClip);
+        painter.drawImage(QRectF(aligned, size), m_back);
+    }
+
+   private:
+    QImage m_back;
 };
 
 SkinPanel::SkinPanel(QWidget* parent) : Panel(parent)
@@ -234,13 +359,11 @@ SkinPanel::SkinPanel(QWidget* parent) : Panel(parent)
     layout->setContentsMargins(0, 0, 0, 12);
     layout->setSpacing(0);
 
-    // title
-    m_title = new QLabel(this);
-    m_title->setAttribute(Qt::WA_TransparentForMouseEvents);
-    QFont titleFont = QApplication::font();
-    titleFont.setPointSizeF(10.5);  // 14 pixels
-    titleFont.setWeight(QFont::DemiBold);
-    m_title->setFont(titleFont);
+    // what is listed
+    m_skinsTab = new HeaderTab(this);
+    m_skinsTab->setChecked(true);
+    m_capesTab = new HeaderTab(this);
+    connect(m_capesTab, &QAbstractButton::toggled, this, &SkinPanel::showCapes);
 
     m_addMenu = new QMenu(this);
     m_addFile = m_addMenu->addAction(QString(), this, [this] {
@@ -264,10 +387,18 @@ SkinPanel::SkinPanel(QWidget* parent) : Panel(parent)
     m_addButton->setRadius(11);
     m_addButton->setMenu(m_addMenu);
     m_addButton->setPopupMode(QToolButton::InstantPopup);
+    QSizePolicy addPolicy = m_addButton->sizePolicy();
+    addPolicy.setRetainSizeWhenHidden(true);
+    m_addButton->setSizePolicy(addPolicy);
 
     auto* header = new QHBoxLayout();
-    header->setContentsMargins(18, 0, 10, 0);
-    header->addWidget(m_title);
+    header->setContentsMargins(10, 0, 10, 0);
+    // as wide as the button at the other side, even while it is hidden, so that the tabs are in the middle
+    header->addSpacing(m_addButton->width());
+    header->addStretch();
+    header->setSpacing(2);
+    header->addWidget(m_skinsTab);
+    header->addWidget(m_capesTab);
     header->addStretch();
     header->addWidget(m_addButton);
     header->addStrut(ModernStyle::HeaderHeight);
@@ -309,23 +440,41 @@ SkinPanel::SkinPanel(QWidget* parent) : Panel(parent)
     }
     layout->addLayout(actions);
 
-    // all of the skins
-    auto* tiles = new QWidget();
-    m_grid = new QGridLayout(tiles);
-    m_grid->setContentsMargins(s_margin, 8, s_margin, 12);
-    m_grid->setSpacing(s_tileSpacing);
-    m_grid->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    auto* scroll = new QScrollArea(this);
-    scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setFocusPolicy(Qt::NoFocus);
-    scroll->setWidgetResizable(true);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setWidget(tiles);
+    // all of the skins, or of the capes
+    auto* lists = new QWidget();
+    auto* listsLayout = new QVBoxLayout(lists);
+    listsLayout->setContentsMargins(0, 0, 0, 0);
+    listsLayout->setSpacing(0);
+    const auto addGrid = [lists, listsLayout] {
+        auto* grid = new QGridLayout(new QWidget(lists));
+        grid->setContentsMargins(s_margin, 8, s_margin, 12);
+        grid->setSpacing(s_tileSpacing);
+        grid->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+        listsLayout->addWidget(grid->parentWidget());
+        return grid;
+    };
+    m_grid = addGrid();
+    m_capeGrid = addGrid();
+    m_capeGrid->parentWidget()->hide();
+    m_noCapes = new QLabel(lists);
+    m_noCapes->setWordWrap(true);
+    m_noCapes->setContentsMargins(s_margin + 2, 0, s_margin, 12);
+    m_noCapes->setStyleSheet("color: rgba(255, 255, 255, 0.55);");
+    m_noCapes->hide();
+    listsLayout->addWidget(m_noCapes);
+    listsLayout->addStretch();
+
+    m_scroll = new QScrollArea(this);
+    m_scroll->setFrameShape(QFrame::NoFrame);
+    m_scroll->setFocusPolicy(Qt::NoFocus);
+    m_scroll->setWidgetResizable(true);
+    m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_scroll->setWidget(lists);
     // the panel behind shows through
-    tiles->setAutoFillBackground(false);
-    scroll->viewport()->setAutoFillBackground(false);
-    layout->addWidget(scroll, 1);
+    lists->setAutoFillBackground(false);
+    m_scroll->viewport()->setAutoFillBackground(false);
+    layout->addWidget(m_scroll, 1);
 
     m_accountButton = new AccountButton(this);
     auto* accountRow = new QHBoxLayout();
@@ -353,7 +502,12 @@ void SkinPanel::changeEvent(QEvent* event)
 
 void SkinPanel::retranslate()
 {
-    m_title->setText(tr("Skins"));
+    m_skinsTab->setText(tr("Skins"));
+    m_capesTab->setText(tr("Capes"));
+    for (auto* tab : { m_skinsTab, m_capesTab }) {
+        tab->setFixedSize(tab->sizeHint());
+    }
+    m_noCapes->setText(tr("This account does not have any capes."));
     m_addFile->setText(tr("PNG file..."));
     m_addUrl->setText(tr("Web address..."));
     m_addPlayer->setText(tr("Player name..."));
@@ -361,8 +515,6 @@ void SkinPanel::retranslate()
     m_addButton->setAccessibleName(tr("Add skin"));
     m_undoButton->setToolTip(tr("Go back to the skin in use"));
     m_undoButton->setAccessibleName(tr("Go back to the skin in use"));
-    m_applyButton->setLabel(tr("Change skin"), ModernStyle::onAccent());
-    m_applyButton->setAccessibleName(tr("Change skin"));
     m_optionsButton->setToolTip(tr("Skin options"));
     m_optionsButton->setAccessibleName(tr("Skin options"));
 }
@@ -416,7 +568,10 @@ void SkinPanel::setAccount(const MinecraftAccountPtr& account)
     if (!m_pending) {
         m_look = usedLook();
     }
-    refresh();
+    if (m_showsCapes) {
+        loadCapes();
+    }
+    rebuildCapes();
 }
 
 SkinPanel::Look SkinPanel::usedLook() const
@@ -457,31 +612,81 @@ void SkinPanel::rebuild()
         tile->deleteLater();
     }
     m_tiles.clear();
+    if (m_addTile != nullptr) {
+        m_addTile->hide();
+        m_addTile->deleteLater();
+    }
 
-    const auto add = [this](SkinTile* tile) {
-        const auto index = static_cast<int>(m_tiles.size());
-        m_grid->addWidget(tile, index / s_columns, index % s_columns);
-        m_tiles.append(tile);
+    int count = 0;
+    const auto add = [this, &count](QWidget* tile) {
+        m_grid->addWidget(tile, count / s_columns, count % s_columns);
+        ++count;
     };
     auto* parent = m_grid->parentWidget();
     for (int i = 0; i < m_skins->rowCount(); ++i) {
         const QString key = m_skins->index(i).data(Qt::UserRole).toString();
         const auto* skin = m_skins->skin(key);
         auto* tile = new SkinTile(key, skin->getTexture(), skin->getModel() == SkinModel::SLIM, parent);
-        tile->setToolTip(key);
-        tile->setAccessibleName(key);
         connect(tile, &QAbstractButton::clicked, this, [this, key] { setLook(lookOf(key)); });
         add(tile);
+        m_tiles.append(tile);
     }
-    auto* addTile = new SkinTile(QString(), QImage(), false, parent);
-    addTile->setToolTip(tr("Add skin"));
-    addTile->setAccessibleName(tr("Add skin"));
-    connect(addTile, &QAbstractButton::clicked, this,
-            [this, addTile] { m_addMenu->popup(addTile->mapToGlobal(QPoint(0, s_tileSize + 4))); });
-    add(addTile);
+    m_addTile = new AddTile(QString(), tr("Add skin"), parent);
+    connect(m_addTile, &QAbstractButton::clicked, this, [this] { m_addMenu->popup(m_addTile->mapToGlobal(QPoint(0, s_tileSize + 4))); });
+    add(m_addTile);
 
     if (!m_pending || m_skins->skin(m_look.skin) == nullptr) {
         m_look = usedLook();
+    }
+    if (m_showsCapes) {
+        loadCapes();
+    }
+    rebuildCapes();
+}
+
+void SkinPanel::rebuildCapes()
+{
+    for (auto* tile : std::as_const(m_capeTiles)) {
+        tile->hide();
+        tile->deleteLater();
+    }
+    m_capeTiles.clear();
+    m_capes.clear();
+
+    const auto& capes = m_account->accountData()->minecraftProfile.capes;
+    const auto add = [this](const QString& id, const QString& name) {
+        auto* tile = new CapeTile(id, name, m_capes.value(id), m_capeGrid->parentWidget());
+        connect(tile, &QAbstractButton::clicked, this, [this, id] {
+            Look look = m_look;
+            look.cape = id;
+            changeLook(look);
+        });
+        const auto index = static_cast<int>(m_capeTiles.size());
+        m_capeGrid->addWidget(tile, index / s_columns, index % s_columns);
+        m_capeTiles.append(tile);
+    };
+    add(QString(), tr("No cape"));
+    for (const auto& cape : capes) {
+        if (QImage image; image.load(FS::PathCombine(m_skins->getDir(), "capes", cape.id + ".png"))) {
+            m_capes.insert(cape.id, image);
+        }
+        add(cape.id, cape.alias);
+    }
+    m_noCapes->setVisible(m_showsCapes && capes.isEmpty());
+    refresh();
+}
+
+void SkinPanel::showCapes(bool show)
+{
+    m_showsCapes = show;
+    m_grid->parentWidget()->setVisible(!show);
+    m_capeGrid->parentWidget()->setVisible(show);
+    m_noCapes->setVisible(show && m_account && m_account->accountData()->minecraftProfile.capes.isEmpty());
+    // capes come with the account
+    m_addButton->setVisible(!show);
+    m_scroll->verticalScrollBar()->setValue(0);
+    if (show && m_skins != nullptr) {
+        loadCapes();
     }
     refresh();
 }
@@ -495,13 +700,18 @@ void SkinPanel::refresh()
     const auto* skin = m_skins->skin(m_look.skin);
     m_pending = skin != nullptr && m_look != used;
 
-    m_stage->setSkin(skin != nullptr ? skin->getTexture() : QImage(), m_look.model == SkinModel::SLIM);
+    m_stage->setSkin(skin != nullptr ? skin->getTexture() : QImage(), m_look.model == SkinModel::SLIM, m_capes.value(m_look.cape),
+                     m_showsCapes);
     m_stage->setNotice(m_pending ? tr("Not applied") : QString());
 
     m_undoButton->setVisible(m_pending);
     m_undoButton->setEnabled(!used.skin.isEmpty());
     m_applyButton->setVisible(m_pending);
     m_applyButton->setEnabled(canApply());
+    const bool onlyCape = m_look.skin == used.skin && m_look.model == used.model;
+    const QString applyText = onlyCape ? tr("Change cape") : tr("Change skin");
+    m_applyButton->setLabel(applyText, ModernStyle::onAccent());
+    m_applyButton->setAccessibleName(applyText);
     m_applyButton->setToolTip(m_account->accountType() == AccountType::MSA ? QString()
                                                                            : tr("Only Microsoft accounts can change their skin"));
     m_usedLabel->setVisible(!m_pending);
@@ -510,10 +720,16 @@ void SkinPanel::refresh()
     m_optionsButton->setEnabled(skin != nullptr);
 
     for (auto* tile : std::as_const(m_tiles)) {
-        const bool shown = !tile->skin().isEmpty() && tile->skin() == m_look.skin;
-        const auto* tileSkin = m_skins->skin(tile->skin());
-        const bool slim = shown ? m_look.model == SkinModel::SLIM : tileSkin != nullptr && tileSkin->getModel() == SkinModel::SLIM;
-        tile->setState(shown, !tile->skin().isEmpty() && tile->skin() == used.skin, slim);
+        const bool shown = tile->key() == m_look.skin;
+        const auto* tileSkin = m_skins->skin(tile->key());
+        tile->setSlimArms(shown ? m_look.model == SkinModel::SLIM : tileSkin != nullptr && tileSkin->getModel() == SkinModel::SLIM);
+        tile->setState(shown, tile->key() == used.skin);
+    }
+    const QString usedCape = m_account->accountData()->minecraftProfile.currentCape;
+    for (auto* tile : std::as_const(m_capeTiles)) {
+        // a cape is sent together with the skin
+        tile->setEnabled(skin != nullptr);
+        tile->setState(tile->key() == (skin != nullptr ? m_look.cape : usedCape), tile->key() == usedCape);
     }
 }
 
@@ -521,6 +737,19 @@ void SkinPanel::setLook(const Look& look)
 {
     m_look = look;
     refresh();
+}
+
+void SkinPanel::changeLook(const Look& look)
+{
+    // the skin in use only changes in the account, while the other ones also remember their options
+    if (look.skin != usedLook().skin) {
+        if (auto* skin = m_skins->skin(look.skin); skin != nullptr) {
+            skin->setModel(look.model);
+            skin->setCapeId(look.cape);
+            m_skins->save();
+        }
+    }
+    setLook(look);
 }
 
 void SkinPanel::apply()
@@ -562,50 +791,15 @@ void SkinPanel::populateOptions()
     menu->clear();
     qDeleteAll(menu->findChildren<QMenu*>(Qt::FindDirectChildrenOnly));
 
-    // the skin in use only changes in the account, while the other ones also remember their options
-    const auto change = [this](const Look& look) {
-        if (look.skin != usedLook().skin) {
-            if (auto* skin = m_skins->skin(look.skin); skin != nullptr) {
-                skin->setModel(look.model);
-                skin->setCapeId(look.cape);
-                m_skins->save();
-            }
-        }
-        setLook(look);
-    };
-
     // the style of the menus does not show which actions with an icon are checked, so it goes where the shortcuts are
     const auto marked = [](const QString& name, bool current) { return current ? name + QStringLiteral("\t\u2713") : name; };
 
-    loadCapes();
-    const auto& capes = m_account->accountData()->minecraftProfile.capes;
-    auto* capeMenu = menu->addMenu(tr("Change cape"));
-    capeMenu->setEnabled(!capes.isEmpty());
-    const auto addCape = [&](const QString& name, const QString& id) {
-        auto* action = capeMenu->addAction(marked(name, m_look.cape == id), this, [this, change, id] {
-            Look look = m_look;
-            look.cape = id;
-            change(look);
-        });
-        return action;
-    };
-    addCape(tr("No cape"), QString());
-    for (const auto& cape : capes) {
-        QImage image;
-        if (image.load(FS::PathCombine(m_skins->getDir(), "capes", cape.id + ".png"))) {
-            addCape(cape.alias, cape.id)
-                ->setIcon(QPixmap::fromImage(image.copy(1, 1, 10, 16).scaled(40, 64, Qt::IgnoreAspectRatio, Qt::FastTransformation)));
-        } else {
-            addCape(cape.alias, cape.id);
-        }
-    }
-
     auto* armsMenu = menu->addMenu(tr("Arm type"));
     const auto addArms = [&](const QString& name, SkinModel::Model model) {
-        armsMenu->addAction(marked(name, m_look.model == model), this, [this, change, model] {
+        armsMenu->addAction(marked(name, m_look.model == model), this, [this, model] {
             Look look = m_look;
             look.model = model;
-            change(look);
+            changeLook(look);
         });
     };
     addArms(tr("Classic"), SkinModel::CLASSIC);
@@ -617,6 +811,9 @@ void SkinPanel::populateOptions()
 
 void SkinPanel::loadCapes()
 {
+    if (m_loadingCapes) {
+        return;
+    }
     const QString folder = FS::PathCombine(m_skins->getDir(), "capes");
     NetJob::Ptr job;
     for (const auto& cape : m_account->accountData()->minecraftProfile.capes) {
@@ -631,8 +828,14 @@ void SkinPanel::loadCapes()
         job->addNetAction(Net::Request::makeFile(cape.url, path));
     }
     if (job) {
-        // their pictures will be there the next time that the menu is open
-        connect(job.get(), &Task::finished, this, [job]() mutable { job.reset(); });
+        m_loadingCapes = true;
+        connect(job.get(), &Task::finished, this, [this, job]() mutable {
+            m_loadingCapes = false;
+            if (m_skins != nullptr) {
+                rebuildCapes();
+            }
+            job.reset();
+        });
         job->start();
     }
 }
@@ -679,6 +882,7 @@ void SkinPanel::addWith(const std::function<QString()>& add)
         return;
     }
     m_skins->update();
+    m_skinsTab->setChecked(true);
     setLook(lookOf(name));
 }
 
@@ -704,6 +908,7 @@ void SkinPanel::addFiles(const QStringList& paths)
         }
     }
     if (!added.isEmpty()) {
+        m_skinsTab->setChecked(true);
         setLook(lookOf(added));
     }
     if (!problems.isEmpty()) {

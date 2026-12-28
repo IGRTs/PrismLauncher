@@ -18,6 +18,8 @@ namespace {
 // direction of the view
 constexpr float s_turn = 28;
 constexpr float s_pitch = 9;
+// how far from the back is the end of the cape
+constexpr float s_capeTilt = 6;
 // pixels are averaged from this many samples in each direction
 constexpr int s_samples = 3;
 
@@ -56,9 +58,9 @@ QList<Box> playerBoxes(bool slimArms)
 }
 
 /// Rotates to the view: x and y are on the picture, and z is how near it is
-QVector3D project(const QVector3D& point)
+QVector3D project(const QVector3D& point, bool behind)
 {
-    const float turn = qDegreesToRadians(s_turn);
+    const float turn = qDegreesToRadians(behind ? s_turn + 180 : s_turn);
     const float pitch = qDegreesToRadians(s_pitch);
     const float x = point.x() * qCos(turn) + point.z() * qSin(turn);
     const float z = -point.x() * qSin(turn) + point.z() * qCos(turn);
@@ -66,7 +68,14 @@ QVector3D project(const QVector3D& point)
              static_cast<float>(z * qCos(pitch) - point.y() * qSin(pitch)) };
 }
 
-QList<Face> boxFaces(const Box& box, bool outer, bool facingAway)
+/// From the corners at the start of the texture, at the end of its first row and at the end of its first column
+Face makeFace(const QVector3D& origin, const QVector3D& right, const QVector3D& bottom, const QRect& texels, float light)
+{
+    return { origin, (right - origin) / static_cast<float>(texels.width()), (bottom - origin) / static_cast<float>(texels.height()), texels,
+             light };
+}
+
+QList<Face> boxFaces(const Box& box, bool outer, bool facingAway, bool behind)
 {
     const float growth = outer ? box.outerGrowth : 0;
     const QVector3D start = box.position - QVector3D(growth, growth, growth);
@@ -76,33 +85,51 @@ QList<Face> boxFaces(const Box& box, bool outer, bool facingAway)
     const int h = qRound(box.size.y());
     const int d = qRound(box.size.z());
 
-    const auto place = [&box](const QVector3D& point) {
+    const auto place = [&box, behind](const QVector3D& point) {
         const float angle = qDegreesToRadians(box.tilt);
         const float x = point.x() - static_cast<float>(box.pivot.x());
         const float y = point.y() - static_cast<float>(box.pivot.y());
         return project({ static_cast<float>(box.pivot.x() + x * qCos(angle) - y * qSin(angle)),
-                         static_cast<float>(box.pivot.y() + x * qSin(angle) + y * qCos(angle)), point.z() });
+                         static_cast<float>(box.pivot.y() + x * qSin(angle) + y * qCos(angle)), point.z() },
+                       behind);
     };
-    // from the corners at the start of the texture, at the end of its first row and at the end of its first column
     const auto face = [&](const QVector3D& corner, const QVector3D& right, const QVector3D& bottom, const QRect& texels, float light) {
-        const QVector3D origin = place(corner);
-        return Face{ origin, (place(right) - origin) / static_cast<float>(texels.width()),
-                     (place(bottom) - origin) / static_cast<float>(texels.height()), texels.translated(uv), light };
+        return makeFace(place(corner), place(right), place(bottom), texels.translated(uv), light);
     };
 
     const float x0 = start.x(), y0 = start.y(), z0 = start.z();
     const float x1 = end.x(), y1 = end.y(), z1 = end.z();
+    // the front and the back, with the side that is seen together with each one
+    const auto front = [&](float light, float sideLight) {
+        return QList<Face>{ face({ x0, y0, z1 }, { x1, y0, z1 }, { x0, y1, z1 }, { d, d, w, h }, light),
+                            face({ x0, y0, z0 }, { x0, y0, z1 }, { x0, y1, z0 }, { 0, d, d, h }, sideLight) };
+    };
+    const auto back = [&](float light, float sideLight) {
+        return QList<Face>{ face({ x1, y0, z0 }, { x0, y0, z0 }, { x1, y1, z0 }, { 2 * d + w, d, w, h }, light),
+                            face({ x1, y0, z1 }, { x1, y0, z0 }, { x1, y1, z1 }, { d + w, d, d, h }, sideLight) };
+    };
     if (facingAway) {
-        return {
-            face({ x1, y0, z0 }, { x0, y0, z0 }, { x1, y1, z0 }, { 2 * d + w, d, w, h }, 0.6F),
-            face({ x1, y0, z1 }, { x1, y0, z0 }, { x1, y1, z1 }, { d + w, d, d, h }, 0.6F),
-            face({ x0, y1, z0 }, { x1, y1, z0 }, { x0, y1, z1 }, { d + w, 0, w, d }, 0.55F),
-        };
+        return (behind ? front(0.6F, 0.6F) : back(0.6F, 0.6F)) +
+               QList<Face>{ face({ x0, y1, z0 }, { x1, y1, z0 }, { x0, y1, z1 }, { d + w, 0, w, d }, 0.55F) };
     }
+    return (behind ? back(1, 0.76F) : front(1, 0.76F)) +
+           QList<Face>{ face({ x0, y0, z0 }, { x1, y0, z0 }, { x0, y0, z1 }, { d, 0, w, d }, 1.06F) };
+}
+
+/// The sides of a cape that are seen from behind
+QList<Face> capeFaces()
+{
+    const auto place = [](float x, float y, float z) {
+        // it hangs from the shoulders, right behind the outer layer of the body
+        const float angle = qDegreesToRadians(s_capeTilt);
+        return project(
+            { x, static_cast<float>(8 + y * qCos(angle) + z * qSin(angle)), static_cast<float>(-2.3 - y * qSin(angle) + z * qCos(angle)) },
+            true);
+    };
     return {
-        face({ x0, y0, z1 }, { x1, y0, z1 }, { x0, y1, z1 }, { d, d, w, h }, 1),
-        face({ x0, y0, z0 }, { x0, y0, z1 }, { x0, y1, z0 }, { 0, d, d, h }, 0.76F),
-        face({ x0, y0, z0 }, { x1, y0, z0 }, { x0, y0, z1 }, { d, 0, w, d }, 1.06F),
+        makeFace(place(5, 0, -1), place(-5, 0, -1), place(5, 16, -1), { 1, 1, 10, 16 }, 1),
+        makeFace(place(5, 0, 0), place(5, 0, -1), place(5, 16, 0), { 0, 1, 1, 16 }, 0.76F),
+        makeFace(place(5, 0, 0), place(-5, 0, 0), place(5, 0, -1), { 1, 0, 10, 1 }, 1.06F),
     };
 }
 
@@ -175,9 +202,8 @@ class Canvas {
     float m_scale;
     QPointF m_center;
 };
-}  // namespace
 
-QPixmap SkinRender::player(const QImage& texture, bool slimArms, int height, qreal devicePixelRatio)
+QPixmap render(const QImage& texture, const QImage& cape, bool slimArms, bool behind, int height, qreal devicePixelRatio)
 {
     if (texture.width() != 64 || texture.height() != 64) {
         return {};
@@ -188,18 +214,19 @@ QPixmap SkinRender::player(const QImage& texture, bool slimArms, int height, qre
     QList<Face> faces;
     const auto add = [&](bool outer, bool facingAway) {
         for (const auto& box : boxes) {
-            faces += boxFaces(box, outer, facingAway);
+            faces += boxFaces(box, outer, facingAway, behind);
         }
     };
     // the outer layer may be translucent, so it goes over everything else
     add(false, false);
     add(true, true);
     add(true, false);
+    const QList<Face> worn = cape.isNull() ? QList<Face>() : capeFaces();
 
     float top = std::numeric_limits<float>::max();
     float bottom = std::numeric_limits<float>::lowest();
     float side = 0;
-    for (const auto& face : faces) {
+    for (const auto& face : faces + worn) {
         for (const auto& across : { QVector3D(), face.across * static_cast<float>(face.texels.width()) }) {
             for (const auto& down : { QVector3D(), face.down * static_cast<float>(face.texels.height()) }) {
                 const QVector3D corner = face.origin + across + down;
@@ -219,8 +246,29 @@ QPixmap SkinRender::player(const QImage& texture, bool slimArms, int height, qre
     for (const auto& face : std::as_const(faces)) {
         canvas.draw(face, skin);
     }
+    for (const auto& face : worn) {
+        canvas.draw(face, cape);
+    }
 
     QPixmap result = QPixmap::fromImage(canvas.image().scaled(size, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
     result.setDevicePixelRatio(devicePixelRatio);
     return result;
+}
+}  // namespace
+
+QPixmap SkinRender::player(const QImage& texture, bool slimArms, int height, qreal devicePixelRatio)
+{
+    return render(texture, {}, slimArms, false, height, devicePixelRatio);
+}
+
+QPixmap SkinRender::playerFromBehind(const QImage& texture, const QImage& cape, bool slimArms, int height, qreal devicePixelRatio)
+{
+    const bool valid = !capeBack(cape).isNull();
+    return render(texture, valid ? cape.convertToFormat(QImage::Format_ARGB32) : QImage(), slimArms, true, height, devicePixelRatio);
+}
+
+QImage SkinRender::capeBack(const QImage& texture)
+{
+    constexpr QRect back(1, 1, 10, 16);
+    return texture.rect().contains(back) ? texture.copy(back) : QImage();
 }

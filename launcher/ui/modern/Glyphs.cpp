@@ -16,7 +16,8 @@
 namespace {
 // 24x24 outlines. Several of them are from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Contributors.
 const QString s_hexagon = QStringLiteral(
-    "<path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z'/>");
+    "<path d='M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 "
+    "16z'/>");
 
 const QHash<QString, QString>& glyphs()
 {
@@ -68,6 +69,8 @@ const QHash<QString, QString>& glyphs()
         { "restore", "<rect x='4' y='8' width='12' height='12' rx='2.5'/><path d='M8.5 4H17a3 3 0 0 1 3 3v8.5'/>" },
         { "close", "<path d='M6 6l12 12'/><path d='M18 6 6 18'/>" },
         { "user", "<path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/>" },
+        { "ban", "<circle cx='12' cy='12' r='10'/><path d='m4.9 4.9 14.2 14.2'/>" },
+        { "cape", "<path d='M8 3h8l3 17c-2 1.3-4.5 2-7 2s-5-.7-7-2z'/><path d='M8 3c0 2 1.8 3 4 3s4-1 4-3'/>" },
         { "cloud", "<path d='M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z'/>" },
         { "palette",
           "<circle cx='13.5' cy='6.5' r='0.6'/><circle cx='17.2' cy='10.5' r='0.6'/><circle cx='8.5' cy='7.5' r='0.6'/><circle cx='6.5' "
@@ -127,11 +130,12 @@ QPixmap Glyphs::pixmap(const QString& name, int size, const QColor& color, qreal
         const QString strokeWidth = name == QLatin1String("more") ? QStringLiteral("3") : QStringLiteral("1.9");
         QString body = glyphs().value(name);
         body.replace(QLatin1String("currentColor"), color.name());
-        QByteArray svg = QStringLiteral(
-                             "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'><g fill='none' stroke='%1' "
-                             "stroke-width='%2' stroke-linecap='round' stroke-linejoin='round'>%3</g></svg>")
-                             .arg(color.name(), strokeWidth, body)
-                             .toUtf8();
+        QByteArray svg =
+            QStringLiteral(
+                "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'><g fill='none' stroke='%1' "
+                "stroke-width='%2' stroke-linecap='round' stroke-linejoin='round'>%3</g></svg>")
+                .arg(color.name(), strokeWidth, body)
+                .toUtf8();
         QBuffer buffer(&svg);
         buffer.open(QIODevice::ReadOnly);
         QImageReader reader(&buffer, "svg");

@@ -24,7 +24,6 @@ QMenu::separator {
     height: 1px;
     margin: 5px 10px;
 }
-/* the first name is in line with the title of the skins */
 QMenuBar {
     background: transparent;
     border: none;

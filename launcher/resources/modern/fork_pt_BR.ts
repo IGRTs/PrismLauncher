@@ -315,6 +315,14 @@
         <translation>Skins</translation>
     </message>
     <message>
+        <source>Capes</source>
+        <translation>Capas</translation>
+    </message>
+    <message>
+        <source>This account does not have any capes.</source>
+        <translation>Esta conta não tem nenhuma capa.</translation>
+    </message>
+    <message>
         <source>PNG file...</source>
         <translation>Arquivo PNG...</translation>
     </message>
